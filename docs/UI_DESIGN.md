@@ -465,8 +465,15 @@ library. Intensity Subtle keeps only Pick and Land. Off disables all of it.
 - Playback bubble: play and pause, scrubbable waveform, duration, speed toggle
   (1x, 1.5x, 2x). Proximity sensor switches playback to the earpiece when the phone is
   raised.
-- Optional on-device transcription shown under the bubble, using Android's speech
-  recogniser; off by default.
+- Optional transcription shown under the bubble; off by default. Since 2026-11-27 the
+  words come from Groq's Whisper endpoint with the owner's own key (the same key as
+  dictation), because Android's on-device recogniser hears nothing on the owner's phone
+  and every note read "Couldn't make out the words." Each note is decoded on the phone to
+  plain speech sound (one channel, 16 kHz WAV), sent once, and its words kept on the
+  phone. Under the note: "Writing it out…" while waiting; "Add your Groq key in Settings,
+  under Voice notes, to see the words." with no key (nothing is sent); "No words were
+  heard in this one." when Groq hears none; "Couldn't get the words just now. Open the
+  chat again to retry." when the note cannot be read or Groq cannot be reached.
 - Network behaviour: RCS via Google Messages, WhatsApp, Telegram, and Signal deliver as
   native voice messages. SMS falls back to an MMS audio attachment with the same
   size warning as GIFs. Whether RCS voice notes sent through the pairing arrive with the

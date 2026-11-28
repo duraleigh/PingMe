@@ -101,9 +101,9 @@
     <string name="storage_volume_up_note">Hold volume up in a chat to record; let go to send. Off: volume up is only volume.</string>
     <string name="storage_volume_down">Volume down dictates</string>
     <string name="storage_volume_down_note">Hold volume down in a chat to speak into the message box. Off: volume down is only volume.</string>
-    <string name="storage_dictation_key">Groq key for dictation</string>
-    <string name="storage_dictation_note">Hold volume down in a chat to dictate into the message box. The recording goes to Groq with this key, only while you hold it. Leave this empty to keep volume down as volume.</string>
-    <string name="storage_transcribe_note">Shows the words under each voice note. It happens on your phone and needs Android 13 or newer.</string>
+    <string name="storage_dictation_key">Groq key</string>
+    <string name="storage_dictation_note">For dictation and for writing out voice notes. Dictation: hold volume down in a chat and the recording goes to Groq with this key, only while you hold it. Leave this empty and nothing is ever sent to Groq.</string>
+    <string name="storage_transcribe_note">Shows the words under each voice note. Each note, yours and other people\'s, is sent to Groq once with your key below; the words are then kept on your phone.</string>
     <string name="storage_save_all">Save all incoming media</string>
     <string name="storage_save_all_note">Downloads every photo, video, and file as it arrives, including view-once media where the network sends it to linked devices.</string>
     <string name="storage_folder">Save to</string>

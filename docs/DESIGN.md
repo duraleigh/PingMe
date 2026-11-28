@@ -272,9 +272,12 @@ Every record keeps the network's own ID alongside PingMe's ID so syncs can recon
   web client.
 - No analytics, no crash reporting, no network calls except to the networks the user
   connected, the GIF provider when the user searches, and Groq's transcription endpoint
-  when the user has entered their own Groq key and holds the dictation key (owner,
-  2026-10-06: the phone's built-in recogniser hears nothing). The key lives only on the
-  phone. If opt-in crash reporting is ever added it is off by default.
+  when the user has entered their own Groq key: while they hold the dictation key (owner,
+  2026-10-06: the phone's built-in recogniser hears nothing), and once for each voice
+  note, sent or received, while "Write out voice notes" is on (owner, 2026-11-27: "Yes,
+  use Groq"). With no key, or with that switch off, no voice note leaves the phone. The
+  key lives only on the phone. If opt-in crash reporting is ever added it is off by
+  default.
 - The message database is in app-private storage. Full database encryption is a
   later option, not a v1 requirement.
 

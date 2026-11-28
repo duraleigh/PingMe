@@ -5073,3 +5073,38 @@ project, its code names, the diary tags and the hidden app ID (`org.pingme.app`)
   Telegram key registration, not from here.
 - Left as PingMe on purpose: diary lines and tags (they are searched by name when
   diagnosing), file and database names on the phone, the code, the docs before this entry.
+
+### 2026-11-27: voice notes are written out by Groq (owner: "Yes, use Groq")
+
+The owner: every voice note, sent or received, has always read "Couldn't make out the
+words", at once, without seeming to listen.
+
+- **Cause.** Voice-note words came from Android's on-device speech recogniser. That
+  recogniser hears nothing on the owner's phone (this log, 2026-10-06); dictation was moved
+  to Groq that day and voice notes were not. The phone's log for 2026-11-27 shows three
+  tries (21:22:14, 21:23:01, 21:23:02), each a connection to the system speech service
+  dropped about a second later, with not one line from the speech service itself. The
+  error it gave was never recorded: the app threw it away.
+- **Change, and the rule it changes.** With "Write out voice notes" on and a Groq key
+  entered, each voice note the owner sends or receives goes to Groq once. Until now audio
+  went to Groq only while the owner held volume down; other people's voices now go too.
+  The owner was told this and chose it. DESIGN.md 6.5, UI_DESIGN.md 5.6 and the two notes
+  on the Settings page say so. With no key, or the switch off, nothing is sent.
+- **How.** The note is decoded on the phone (the same decoding that already draws each
+  bubble's bars, so it is known to work on these files) and folded to one channel at
+  16 kHz in a WAV file (`SpeechWav`), about 2 MB a minute. Groq takes only some formats,
+  and RCS, MMS, WhatsApp, Telegram and Signal each record in their own, so one plain
+  format goes for all. A note longer than about 13 minutes (Groq's 25 MB limit) has its
+  first 13 minutes sent. Notes go one at a time.
+- **What is kept.** The words, in the app's own folder, by note; a note is never sent
+  twice. Trouble (no network, Groq refusing, a note that cannot be read) is not kept, so
+  opening the chat again asks again.
+- **Diary.** `PingMeVoiceWords` now writes one line for every note: how many characters
+  came back, or the reason it failed. The words themselves are never written there.
+- **Removed.** The on-device recogniser path and the "needs Android 13" message.
+- Tests: `SpeechWavTest` (5), `TranscriptScreenTest` (7: shown, off, once only, no key,
+  no words, trouble not kept, trouble shown), `GroqTranscriberTest` (the WAV is named as
+  WAV).
+- Not covered by tests: the decoding itself and the call to Groq, which need a real phone
+  and a real key. To be seen on the owner's phone.
+- Noticed, not looked into: the owner's own sent voice note showed a length of 0:00.

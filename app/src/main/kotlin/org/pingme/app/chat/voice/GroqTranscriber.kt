@@ -11,9 +11,11 @@ import javax.inject.Inject
 
 /**
  * Speech to text through Groq's Whisper endpoint, with the owner's own key (owner, 2026-10-06:
- * the phone's built-in recogniser hears nothing, so dictation goes out to Groq). This is the
- * one network call PingMe makes beyond the messaging networks and the GIF provider, and it
- * happens only while the owner holds the dictation key with a key entered (DESIGN.md 6.5).
+ * the phone's built-in recogniser hears nothing, so dictation goes out to Groq; 2026-11-27:
+ * voice notes too). This is the one network call PingMe makes beyond the messaging networks
+ * and the GIF provider. It happens only with a key entered: while the owner holds the
+ * dictation key, and once for each voice note when "Write out voice notes" is on
+ * (DESIGN.md 6.5).
  */
 open class GroqTranscriber
     @Inject
@@ -25,7 +27,7 @@ open class GroqTranscriber
         ): String =
             withContext(Dispatchers.IO) {
                 val boundary = "pingme-${UUID.randomUUID()}"
-                val body = multipart(boundary, FIELDS, file.name, AUDIO_MIME, file.readBytes())
+                val body = multipart(boundary, FIELDS, file.name, mimeOf(file.name), file.readBytes())
                 val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
                 try {
                     connection.requestMethod = "POST"
@@ -58,10 +60,15 @@ open class GroqTranscriber
             const val ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions"
             const val MODEL = "whisper-large-v3-turbo"
             private const val AUDIO_MIME = "audio/mp4"
+            private const val WAV_MIME = "audio/wav"
             private const val TIMEOUT_MS = 30_000
             private const val ERROR_CHARS = 200
             private val SUCCESS = 200..299
             private val FIELDS = mapOf("model" to MODEL, "response_format" to "text")
+
+            /** Dictation records MPEG-4 audio; voice notes are sent as WAV. */
+            internal fun mimeOf(fileName: String) =
+                if (fileName.endsWith(".wav", ignoreCase = true)) WAV_MIME else AUDIO_MIME
 
             /** A multipart/form-data body: the text [fields], then the file part. */
             internal fun multipart(

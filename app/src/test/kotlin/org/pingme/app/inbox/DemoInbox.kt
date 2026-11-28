@@ -224,7 +224,7 @@ class DemoInbox(
 
     val transcriber =
         org.pingme.app.chat.voice
-            .FakeTranscriber(context)
+            .FakeTranscriber(context, settings)
 
     val requests =
         org.pingme.app.chat

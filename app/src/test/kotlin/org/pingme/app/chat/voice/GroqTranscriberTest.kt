@@ -32,4 +32,10 @@ class GroqTranscriberTest {
         assertTrue(text.endsWith("--b0--\r\n"))
         assertEquals("https://api.groq.com/openai/v1/audio/transcriptions", GroqTranscriber.ENDPOINT)
     }
+
+    @Test
+    fun aVoiceNotesWavIsNamedAsWavAndDictationAsMpeg4() {
+        assertEquals("audio/wav", GroqTranscriber.mimeOf("voice-words-1.wav"))
+        assertEquals("audio/mp4", GroqTranscriber.mimeOf("voice.m4a"))
+    }
 }

@@ -102,7 +102,7 @@ private fun VoiceSection(
     GroqKeyField(media.groqKey) { typed -> change { it.copy(groqKey = typed) } }
 }
 
-/** The owner's Groq key for dictation by volume down (UI_DESIGN.md 5.6); kept only on this phone. */
+/** The owner's Groq key for dictation and voice-note words (UI_DESIGN.md 5.6); kept only on this phone. */
 @Composable
 private fun GroqKeyField(
     key: String,
