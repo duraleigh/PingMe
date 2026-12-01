@@ -5209,3 +5209,10 @@ all four".
 - **To be seen on the owner's phone:** Google Messages, WhatsApp, Instagram and
   Messenger each receive and send after the update, and typing still shows on Google
   Messages.
+- **Go version for the bridge.** The first CI run failed in 40 seconds: mautrix v0.33.1
+  imports `encoding/json/v2`, which Go 1.26 builds only with GOEXPERIMENT=jsonv2, and
+  setup-go picked 1.26.0 from `go 1.26.0` in go.mod (locally Go 1.27.3 built it). Fix:
+  `toolchain go1.27.3` in `gobridge/go.mod`, which setup-go and GOTOOLCHAIN=auto follow.
+  Not 1.27.4, the version the libraries name: 1.27.4 refuses Signal's host library
+  (`disallowed LTO section ".llvmbc" in #cgo LDFLAGS`); 1.27.3 builds every package and
+  the phone build.
