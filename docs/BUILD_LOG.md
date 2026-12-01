@@ -5173,3 +5173,39 @@ known". It is known now, and it is wider than sends.
 - The guard from the entry above stays: if an id is blank even after libgm's fill, the
   chat or message is left out and the diary says so.
 - **To be seen on the owner's phone:** a live message arriving with its ids, and a send.
+
+### 2026-12-01, evening: all four network libraries moved to their newest code
+
+Owner, offered "copy just the three Google Messages fixes" or "update all four": "Update
+all four".
+
+- **Why all four move together.** The three later libgm fixes (35e8ebc reconnect prompt,
+  5994925 decrypt failures, cdbe4a4 403s) need the shared maunium.net/go/mautrix v0.33,
+  which mautrix-meta v0.2609 does not build against, and the newest libgm needs the
+  v0.33.1 development line, which the v0.2611.0 meta release does not build against
+  either (`l10n.Message` errors in messagix/bloks). Every library was therefore moved to
+  its newest main-branch commit on 2026-12-01:
+  - go.mau.fi/mautrix-gmessages b580a1a1 → 5c40ab94 (2026-12-01);
+  - go.mau.fi/mautrix-meta v0.2609.0 → 13c9976c (2026-12-01, after v0.2611.0);
+  - go.mau.fi/whatsmeow 8b41cfe6 (2026-09-29) → 189ca997 (2026-11-30);
+  - maunium.net/go/mautrix v0.32.0 → v0.33.1-0.20261201134405-8ab817763b0e, and
+    go.mau.fi/util, libsignal, golang.org/x/* and others as `go get` required;
+  - the `github.com/imroc/req/v3` replace moved to beeper/req 42bebc18, the one
+    mautrix-meta now names (it calls `ImpersonateInstagramAndroid`);
+  - new indirect modules for meta: flatbuffers, bytemare opaque/voprf/cryptotools,
+    ristretto255. `go mod tidy` was not run (it rewrites unrelated lines).
+- **Calls that changed.** libgm `SetTyping` takes a typing flag (PingMe passes true, as it
+  only ever says "typing"); whatsmeow `UpdateBlocklist` takes a dhash (PingMe passes "").
+- **Dead pairing now asks to pair again.** libgm reports `ErrPairingKeysRejected` (data
+  from the phone keeps failing to decrypt) and `ErrPairingPermissionDenied` (the phone
+  keeps refusing) as fatal listen errors. PingMe treated every fatal error other than
+  invalid credentials as a hiccup and reconnected forever. `gm/session.go` now names
+  these two (`keysRejected`, `permissionDenied`) and emits `loggedOut`, which the app
+  already shows as "Google Messages has unpaired Parley (…). Pair again." Test:
+  `gm/session_test.go`.
+- `go build ./...`, `go vet ./...` and `go test` for gm, wa, ig, fb, gv pass. The `sig`
+  test does not link on this computer (no `libz.so` development link here), unrelated to
+  this change; CI builds it.
+- **To be seen on the owner's phone:** Google Messages, WhatsApp, Instagram and
+  Messenger each receive and send after the update, and typing still shows on Google
+  Messages.

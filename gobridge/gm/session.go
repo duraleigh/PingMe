@@ -478,13 +478,13 @@ func (s *Session) MarkRead(conversationID, messageID string) error {
 	return wrapRequestError(s.client.MarkRead(ctx, conversationID, messageID))
 }
 
-// SetTyping tells the other side you are typing. Google Messages has no "stopped" call;
-// the indicator times out on its own.
+// SetTyping tells the other side you are typing. Parley only ever says "typing"; the
+// indicator times out on its own.
 func (s *Session) SetTyping(conversationID string) error {
 	ctx, cancel := s.requestContext()
 	defer cancel()
 	sim := s.sim(s.info(conversationID).outgoingID)
-	return wrapRequestError(s.client.SetTyping(ctx, conversationID, sim.GetSIMData().GetSIMPayload()))
+	return wrapRequestError(s.client.SetTyping(ctx, conversationID, true, sim.GetSIMData().GetSIMPayload()))
 }
 
 // GetOrCreateConversation finds or starts a chat with the phone numbers in numbersJSON
@@ -537,8 +537,8 @@ func (s *Session) GetOrCreateConversation(numbersJSON, groupName string) (string
 func (s *Session) handleEvent(rawEvt any) {
 	switch evt := rawEvt.(type) {
 	case *events.ListenFatalError:
-		if errors.Is(evt.Error, events.ErrInvalidCredentials) || evt.Error.Error() == "http 401 while polling" {
-			s.emit(map[string]any{"type": "loggedOut", "reason": "invalidCredentials", "error": evt.Error.Error()})
+		if reason := unpairedReason(evt.Error); reason != "" {
+			s.emit(map[string]any{"type": "loggedOut", "reason": reason, "error": evt.Error.Error()})
 		} else {
 			s.emit(map[string]any{"type": "fatal", "error": evt.Error.Error()})
 		}
@@ -795,6 +795,23 @@ func parseCursor(cursorJSON string) (*Cursor, error) {
 		return nil, fmt.Errorf("cursor is not valid JSON: %w", err)
 	}
 	return &cursor, nil
+}
+
+// unpairedReason names why a fatal listen error means the pairing itself is dead, so the
+// owner is asked to pair again instead of Parley retrying forever; "" when a reconnect may
+// still work. libgm gives up with ErrPairingKeysRejected when data from the phone keeps
+// failing to decrypt, and with ErrPairingPermissionDenied when the phone keeps refusing.
+func unpairedReason(err error) string {
+	switch {
+	case errors.Is(err, events.ErrInvalidCredentials) || err.Error() == "http 401 while polling":
+		return "invalidCredentials"
+	case errors.Is(err, libgm.ErrPairingKeysRejected):
+		return "keysRejected"
+	case errors.Is(err, libgm.ErrPairingPermissionDenied):
+		return "permissionDenied"
+	default:
+		return ""
+	}
 }
 
 func wrapRequestError(err error) error {
