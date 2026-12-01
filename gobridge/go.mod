@@ -6,7 +6,7 @@ go 1.26.0
 require (
 	github.com/mattn/go-sqlite3 v1.14.52
 	github.com/rs/zerolog v1.35.1
-	go.mau.fi/mautrix-gmessages v0.2610.1-0.20261028190116-34e04906fced
+	go.mau.fi/mautrix-gmessages v0.2610.1-0.20261112154829-b580a1a14f58
 	go.mau.fi/mautrix-meta v0.2609.0
 	go.mau.fi/util v0.11.0
 	go.mau.fi/whatsmeow v0.0.0-20260929112325-8b41cfe6d9c4

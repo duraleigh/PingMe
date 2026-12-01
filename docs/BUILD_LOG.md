@@ -5140,3 +5140,36 @@ Nicole Gotlin, with full signal.
   once this version is installed.
 - Also seen in the diary: the first voice note written out by Groq, 2026-11-30 21:48
   (25,766 bytes, 193 characters back).
+
+### 2026-12-01, later: the real cause of the blank ids, and libgm moved up to the fix
+
+The entry above stopped at "why the phone lists a conversation without an id is not
+known". It is known now, and it is wider than sends.
+
+- **Seen on the phone.** At 12:00:44 the owner sent a text from the Google Messages app
+  and PingMe logged `message id= conv= tmpId= status=OUTGOING_SENDING fromMe=true
+  chars=38`: the message arrived with its id and its conversation's id both blank. So
+  nothing new from Google Messages could be filed in PingMe since the evening of
+  2026-11-30 (owner: "nothing was coming in or going out for Google Messages via
+  Parley"); lists and catch-up, read when a chat is opened, still carried ids.
+- **Cause, from upstream.** mautrix-gmessages #166 (merged 2026-11-12, commit b580a1a1):
+  for some logins the phone now leaves `Conversation.conversationID` and
+  `Message.messageID` empty and sends them only in the nested
+  `someKindOfGroupID.conversationID` and `anotherMessageID.messageID`. Upstream saw every
+  chat fold into one and every message overwrite one. libgm now fills an empty top-level
+  id from the nested one after decoding update events and the list, get and messages
+  responses. The owner's phone began doing this on the evening of 2026-11-30, the same
+  evening Google Messages started writing `SELF_IDENTITY_CHANGED` lines into his chats
+  and its own log began reporting `Active SelfIdentities [SelfIdentity{id:1094, subIds:
+  [1, 9, 11, 12]}]`. The Messages app itself was last updated 2026-11-27, so the switch
+  came from Google's side, not from an install. What turned it on for his account is not
+  recorded anywhere PingMe or the phone's log can show.
+- **Change.** `gobridge/go.mod`: go.mau.fi/mautrix-gmessages from 34e04906 (2026-10-28) to
+  b580a1a1 (2026-11-12), the smallest move that contains the fix; one line in go.mod, two
+  in go.sum, nothing else. Between the two: #113 (ack ticker stopped on disconnect), #114
+  (logging), #127 and #132 (media download errors), #165 (pairing keys), #166. `go build
+  ./...` and `go test ./gm/` pass. Later upstream commits (re-link prompts, pending sends)
+  are not taken in this step.
+- The guard from the entry above stays: if an id is blank even after libgm's fill, the
+  chat or message is left out and the diary says so.
+- **To be seen on the owner's phone:** a live message arriving with its ids, and a send.
