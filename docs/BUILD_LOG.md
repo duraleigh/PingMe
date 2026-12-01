@@ -5108,3 +5108,35 @@ words", at once, without seeming to listen.
 - Not covered by tests: the decoding itself and the call to Groq, which need a real phone
   and a real key. To be seen on the owner's phone.
 - Noticed, not looked into: the owner's own sent voice note showed a length of 0:00.
+
+### 2026-12-01: a chat the phone lists without an id no longer takes a person's sends
+
+The owner: "Not sent: Could not send: send request needs conversationId and tmpId", to
+Nicole Gotlin, with full signal.
+
+- **What the diary shows.** The send went out with a blank conversation
+  (`send tmpId=… conv= chars=89`), at 11:31 and, to another person, six times from 04:31.
+  Every send up to 21:49 the evening before carried a number (`conv=7`, `conv=30`). At
+  04:56 the diary has `Chat  'Mamie Coker' line  …: TOMBSTONE_PROTOCOL_SWITCH_TO_RCS`: the
+  phone had listed a conversation whose id is blank, with a line whose id is blank. From
+  21:02 the evening before, several chats carry the phone's own
+  `SELF_IDENTITY_CHANGED` line.
+- **Cause.** RCS and SMS conversations with one person are folded into one chat by the
+  person's number, and a send goes to whichever of them had the newest message
+  (`GoBridge.liveConversation`). A conversation with a blank id was folded in like any
+  other; being the newest, it became where that person's sends went. The Go bridge then
+  refused the request, rightly. `GoBridgeTest.aConversationThePhoneGivesWithoutAnIdNeverTakesASend`
+  reproduces it and failed before the fix.
+- **Not recorded.** The diary only names blank conversations when one of the phone's own
+  lines arrives in them, so the blank entries for the two people whose sends failed are
+  inferred from the code and the test, not seen. Why the phone lists a conversation
+  without an id is not known.
+- **Fix.** A conversation without an id is left out wherever conversations come in (the
+  list, and conversation events), is never folded with a person's real conversations, and
+  can never be chosen for a send. A shown message that names no conversation is left out
+  too, instead of opening a chat that leads nowhere. Each is written to the diary
+  (`The phone gave a chat with no id (…)`), once per name, so the next one is on record.
+- "Try again" on a bubble that failed this way sends to the person's real conversation
+  once this version is installed.
+- Also seen in the diary: the first voice note written out by Groq, 2026-11-30 21:48
+  (25,766 bytes, 193 characters back).

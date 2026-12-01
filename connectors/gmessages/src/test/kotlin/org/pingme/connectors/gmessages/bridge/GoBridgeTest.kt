@@ -142,6 +142,32 @@ class GoBridgeTest {
     }
 
     @Test
+    fun aConversationThePhoneGivesWithoutAnIdNeverTakesASend() {
+        // Owner, 2026-12-01: "Not sent: send request needs conversationId and tmpId". The phone
+        // listed a conversation with no id; folded with the person's real one and newer, it
+        // became where sends to that person went.
+        val page = bridge.conversationPage(fixture.conversationsJson)
+        val real = page.conversations.first { it.id == "12" }
+        val nameless = real.copy(id = "", lastMessageAt = real.lastMessageAt + 1_000_000)
+        bridge.chat(real)
+        assertEquals(emptyList<ConnectorEvent>(), bridge.translate(GmEvent.Conversation(nameless)))
+        assertEquals("12", bridge.liveConversation("12"))
+        // Even recorded directly, it joins no one's conversations.
+        bridge.chat(nameless)
+        assertEquals(setOf("12"), bridge.group("12"))
+        assertEquals("12", bridge.liveConversation("12"))
+        assertEquals(emptyList<String>(), bridge.aliases())
+        // A message that names no conversation belongs to no chat.
+        val stray =
+            bridge
+                .messagePage(fixture.messagesJson("12"))
+                .messages[2]
+                .copy(id = "9002", conversationId = "", timestamp = nameless.lastMessageAt + 1_000_000)
+        assertEquals(emptyList<ConnectorEvent>(), bridge.translate(GmEvent.Message(stray, isOld = false)))
+        assertEquals("12", bridge.liveConversation("12"))
+    }
+
+    @Test
     fun whenTheShownConversationGoesTheChatMovesToTheOther() {
         val page = bridge.conversationPage(fixture.conversationsJson)
         val rcs = page.conversations.first { it.id == "12" }

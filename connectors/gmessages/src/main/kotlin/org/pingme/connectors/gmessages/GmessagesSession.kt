@@ -305,6 +305,7 @@ internal class GmessagesSession(
             val from: String = cursor
             val page = go.conversationPage(request { session.listConversations("inbox", CHAT_PAGE, from) })
             page.conversations
+                .filter(go::hasId)
                 .filterNot(go::isGone)
                 .also(chatLines::listed)
                 .mapTo(found, go::chat)

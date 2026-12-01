@@ -4,6 +4,7 @@ package org.pingme.connectors.gmessages.bridge
 import kotlinx.serialization.Serializable
 import org.pingme.core.connector.ChatSnapshot
 import org.pingme.core.connector.ConnectorEvent
+import org.pingme.core.connector.Diag
 import org.pingme.core.connector.MessageSnapshot
 import org.pingme.core.connector.attachment
 import org.pingme.core.connector.chat
@@ -70,6 +71,11 @@ class GoBridge(
     /** When each conversation last had a message, so sends go where the talk is now. */
     private val latestAt = HashMap<String, Long>()
 
+    /** Names of the conversations the phone gave without an id, each written to the diary once. */
+    private val withoutId: MutableSet<String> =
+        java.util.concurrent.ConcurrentHashMap
+            .newKeySet()
+
     fun parse(json: String): GmEvent = gmJson.decodeFromString(GmEvent.serializer(), json)
 
     fun conversationPage(json: String): GmConversationPage =
@@ -104,8 +110,24 @@ class GoBridge(
      */
     @Synchronized
     fun liveConversation(conversationId: String): String =
-        groupOf(conversationId).maxWithOrNull(compareBy({ latestAt[it] ?: 0L }, { it.toLongOrNull() ?: 0L }))
+        groupOf(conversationId)
+            .filter { it.isNotBlank() }
+            .maxWithOrNull(compareBy({ latestAt[it] ?: 0L }, { it.toLongOrNull() ?: 0L }))
             ?: conversationId
+
+    /**
+     * Whether the phone gave this conversation an id. It sometimes lists one without (owner,
+     * 2026-12-01: 'Chat  ' in the diary, after the phone's own RCS identity changed). Such
+     * a conversation cannot be read or sent to, and folded with the person's real one it
+     * took their sends: "send request needs conversationId and tmpId". It is left out.
+     */
+    fun hasId(conv: GmConversation): Boolean {
+        if (conv.id.isNotBlank()) return true
+        if (withoutId.add(conv.name)) {
+            Diag.note(TAG, "The phone gave a chat with no id ('${conv.name}', ${conv.type}, ${conv.status}); left out")
+        }
+        return false
+    }
 
     /** Conversations folded into another chat: their own chat rows, if any, are stale. */
     @Synchronized
@@ -191,6 +213,7 @@ class GoBridge(
 
     // Puts a one-to-one conversation with the others for its number; returns the chat it shows under.
     private fun fold(conv: GmConversation): String {
+        if (conv.id.isBlank()) return conv.id
         val number = numberOf(conv) ?: return conv.id
         val group = sameNumber.getOrPut(number) { HashSet() }
         group += conv.id
@@ -272,10 +295,10 @@ class GoBridge(
     }
 
     private fun chatEvents(conv: GmConversation): List<ConnectorEvent> =
-        if (isGone(conv)) {
-            forget(conv)
-        } else {
-            listOf(ConnectorEvent.ChatUpdated(accountId, chat(conv)))
+        when {
+            !hasId(conv) -> emptyList()
+            isGone(conv) -> forget(conv)
+            else -> listOf(ConnectorEvent.ChatUpdated(accountId, chat(conv)))
         }
 
     /**
@@ -311,6 +334,11 @@ class GoBridge(
     ): List<ConnectorEvent> {
         val id = accountId.message(msg.id)
         if (!isShown(msg)) return emptyList()
+        // A message that names no conversation would open a chat of its own that leads nowhere.
+        if (msg.conversationId.isBlank()) {
+            Diag.note(TAG, "The phone gave message '${msg.id}' with no chat id (${msg.statusName}); left out")
+            return emptyList()
+        }
         if (msg.direction == "deleted") {
             seen.remove(msg.id)
             val chatId = accountId.chat(canonical(msg.conversationId))
@@ -407,6 +435,7 @@ class GoBridge(
     private fun PersonId.isSelf() = selfIds.any { this == accountId.person(it) }
 
     private companion object {
+        const val TAG = "PingMeGmessages"
         const val REMEMBERED_MESSAGES = 4000
         const val MICROS_PER_MILLI = 1000
         const val MIN_NUMBER_DIGITS = 7
