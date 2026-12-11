@@ -5270,3 +5270,28 @@ Stacked on `claude/gmessages-lib-update` (the libgm move above), so one CI run c
   session (as before). `./gradlew check` is left to CI.
 - **To be seen on the owner's phone:** Google Voice still lists threads and plays/downloads
   pictures; Instagram and Messenger connect and receive; WhatsApp unchanged.
+
+### 2026-12-11, later: owner's Google Voice account was suspended after connecting Parley
+
+Recorded at the owner's request, so a later session does not suggest reconnecting without
+this in mind.
+
+- **What happened (owner's account).** Around early to mid October 2026, right when the
+  owner first connected Google Voice to Parley (the connector was built 2026-10-02), the
+  owner's Google Voice account was suspended. The owner noticed only after a few days,
+  when messages stopped arriving, so the exact date is not known. The owner emailed Google
+  and the account was reactivated right away. Google sent no reply email and gave no
+  reason.
+- **What is and is not known.** The timing makes Parley a probable trigger, not a proven
+  one. Google's reason is unknown, and nothing in this project's notes records a warning
+  from Google. Whether Google marked the account so the same pattern is not flagged again
+  is unknown; do not assume it did.
+- **Current state.** The owner has not reconnected Google Voice since, because of the
+  risk of another suspension. So the Google Voice library has not been tried on that
+  account since the suspension, and the move to mautrix-gvoice 97ac45aa (2026-12-11, entry
+  above) is untested live. That update makes Parley's browser disguise current (Chrome 157,
+  the site's current client version) and refreshes the sign-in cookies like the real site;
+  whether that lowers the suspension risk is a guess.
+- **For later sessions.** Do not reconnect Google Voice, or tell the owner to, without
+  first saying plainly that it may suspend the account again. It is the owner's decision.
+  If a suspension happens again, ask for its date and time and what had just changed.
