@@ -156,6 +156,8 @@ go.mau.fi/mautrix-gmessages v0.2610.1-0.20261112154829-b580a1a14f58 h1:iRwzEnMMX
 go.mau.fi/mautrix-gmessages v0.2610.1-0.20261112154829-b580a1a14f58/go.mod h1:0cu9o1Om432j8c18nkWYMhZ8SEF9kbos20OT/1+mIbI=
 go.mau.fi/mautrix-gmessages v0.2611.1-0.20261201164416-5c40ab94f31f h1:P89fC06Z1YHHB022A7PjGaoqaUvmBGhlSOSH9iz0q60=
 go.mau.fi/mautrix-gmessages v0.2611.1-0.20261201164416-5c40ab94f31f/go.mod h1:zbfD4aiMM5u5EfDaXx19ev8BZMvWgkpZrNiAbiSXTLg=
+go.mau.fi/mautrix-gmessages v0.2611.1-0.20261203155611-9df4e4986bc2 h1:B78ZHWJsR3VmR7C5XXX2opCPq5f+OJRQf1ZduNAx2Bs=
+go.mau.fi/mautrix-gmessages v0.2611.1-0.20261203155611-9df4e4986bc2/go.mod h1:zbfD4aiMM5u5EfDaXx19ev8BZMvWgkpZrNiAbiSXTLg=
 go.mau.fi/mautrix-gvoice v0.2605.0 h1:hsSPX0ifEygg+KEGsNAM4OxyTTerBysG2ekPDZL2uNI=
 go.mau.fi/mautrix-gvoice v0.2605.0/go.mod h1:PPQQc9nYYncn1h2Di/l9Uo+a+fWy3SJE7s2UJiFaQaI=
 go.mau.fi/mautrix-meta v0.2609.0 h1:oGjPrsfWZo7Ppw9QjhWjZ8tX6a1epLvpLrmAwLoCYpo=

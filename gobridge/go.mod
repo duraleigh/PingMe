@@ -8,7 +8,7 @@ toolchain go1.27.3
 require (
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/rs/zerolog v1.35.1
-	go.mau.fi/mautrix-gmessages v0.2611.1-0.20261201164416-5c40ab94f31f
+	go.mau.fi/mautrix-gmessages v0.2611.1-0.20261203155611-9df4e4986bc2
 	go.mau.fi/mautrix-meta v0.2611.1-0.20261201135213-13c9976cfaca
 	go.mau.fi/util v0.11.2-0.20261124193158-ca7820d78067
 	go.mau.fi/whatsmeow v0.0.0-20261130232652-189ca997a8a8

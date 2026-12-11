@@ -5216,3 +5216,22 @@ all four".
   Not 1.27.4, the version the libraries name: 1.27.4 refuses Signal's host library
   (`disallowed LTO section ".llvmbc" in #cgo LDFLAGS`); 1.27.3 builds every package and
   the phone build.
+
+### 2026-12-11: Google Messages library moved up by two published fixes (weekly check)
+
+The weekly library check found two small fixes in mautrix-gmessages' libgm after the
+pinned commit, and the owner said fixes worth taking are to be taken without asking.
+
+- **Change.** `gobridge/go.mod`: go.mau.fi/mautrix-gmessages 5c40ab94 (2026-12-01) to
+  9df4e498 (2026-12-03); go.mod one line, go.sum two lines. The smallest move that holds
+  both fixes:
+  - #140 (9df4e49): a failed listen request is retried after 2 seconds before a
+    temporary-error event is raised, so a brief network blip no longer shows as trouble.
+  - #148 (89db461): the contact list is read page by page (a page token), so a long
+    address book is no longer cut off at the first batch.
+- **Not taken** (outside what Parley uses, or new features): #119 direct media, #171
+  browser details per connector, #137 RCS group invites and kicks, #164 stickers, #178
+  logging.
+- **Checks.** `go build ./...`, `go vet ./gm/`, `go test ./gm/` pass. The full `./gradlew check` could not run in the cloud session (its network blocks the Signal native-library download in buildGoBridge, a 403 unrelated to this change), so it is left to CI on branch claude/gmessages-lib-update; phase-7 is not moved until that run is green.
+- **To be seen on the owner's phone:** nothing special; a short Wi-Fi drop should not
+  flash "reconnecting".
