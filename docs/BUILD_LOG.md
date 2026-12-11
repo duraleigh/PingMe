@@ -5295,3 +5295,20 @@ this in mind.
 - **For later sessions.** Do not reconnect Google Voice, or tell the owner to, without
   first saying plainly that it may suspend the account again. It is the owner's decision.
   If a suspension happens again, ask for its date and time and what had just changed.
+
+### 2026-12-11: contact cards in Android's share menu
+
+Owner: "when i go to share a contact card, parley doesn't show up in the share menu as an
+option to share via".
+
+- **Cause, read from the manifest.** MainActivity's SEND filter named `text/plain`,
+  `image/*`, `video/*`, `audio/*` and `application/*`. The Contacts app shares a card as
+  `text/x-vcard` (some apps as `text/vcard`): a text type that is not plain text, and not
+  under `application/*`, so Android never offered PingMe.
+- **Change.** `text/x-vcard` and `text/vcard` added to the SEND and SEND_MULTIPLE filters.
+  Nothing else was needed: a shared file is copied by `OutgoingFiles.copy`, which already
+  reads its type and marks both vCard types as `AttachmentKind.CONTACT`, the same as a
+  contact picked from the attach sheet. Other text types (calendar, HTML) are still not
+  named. UI_DESIGN.md 5.8 now lists contact cards. Test: `ShareMenuTest`.
+- **To be seen on the owner's phone:** Contacts → a contact → Share lists Parley, and the
+  card arrives in the chosen chat as a contact card.
