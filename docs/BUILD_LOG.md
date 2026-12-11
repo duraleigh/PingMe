@@ -5235,3 +5235,38 @@ pinned commit, and the owner said fixes worth taking are to be taken without ask
 - **Checks.** `go build ./...`, `go vet ./gm/`, `go test ./gm/` pass. The full `./gradlew check` could not run in the cloud session (its network blocks the Signal native-library download in buildGoBridge, a 403 unrelated to this change), so it is left to CI on branch claude/gmessages-lib-update; phase-7 is not moved until that run is green.
 - **To be seen on the owner's phone:** nothing special; a short Wi-Fi drop should not
   flash "reconnecting".
+
+### 2026-12-11, later: Google Voice and Instagram/Messenger libraries moved up (all-network check)
+
+The owner asked whether the other networks' libraries had published fixes Parley lacked
+(the old weekly check only looked at Google Messages) and said to bring them in.
+Stacked on `claude/gmessages-lib-update` (the libgm move above), so one CI run covers both.
+
+- **Google Voice** (`go.mau.fi/mautrix-gvoice`): v0.2605.0 to 97ac45aa (2026-11-30). Taken
+  for libgv fixes: #57 client version and user agent updated to the current web app,
+  #56 Google session cookies rotated like the web app, #58 and #78 voice_error codes
+  parsed, #66 connected event only on first connect or after errors, #76 and #77 login
+  fixes. Not taken: #79 (SMS threads in call-only portals, Matrix side), #80, and the
+  Matrix-side vCard, voicemail-bridging and redaction changes.
+  Calls that changed: `ListThreads` takes a version token (PingMe passes "", the old
+  behaviour) and `DownloadAttachment` takes a media type (PingMe passes
+  `Attachment_UNKNOWN_TYPE`, which is the old photo-style download; voicemail audio and
+  video downloads are not changed in this step).
+- **Instagram and Messenger** (`go.mau.fi/mautrix-meta`): 13c9976c (2026-12-01) to 6d4fa10b
+  (2026-12-11). Includes #735 (Instagram rejecting the main stream: resnapshot, then ask
+  to log in again), #752 (panic after the device was logged out), #786 (GraphQL error
+  1675004 treated as rate limited), #771 (token errors tagged), #744 (history paging),
+  plus Instagram login fixes. The native-socket and open-write changes (#775, #764) are
+  behind upstream feature flags that Parley does not set.
+- **Pulled along** by meta's requirements: whatsmeow 189ca997 to 2e604102 (2026-12-08;
+  its three upstream changes since were not fixes), go.mau.fi/util, maunium.net/go/mautrix
+  (to 450fe6fe), golang.org/x/net, x/exp, x/tools, petermattis/goid. `go mod tidy` not run.
+- **Not moved.** Signal's native library (libsignal-v0.102.2; upstream is at v0.109.3):
+  a new `libsignal-<version>` release has to be built by the libsignal workflow first, and
+  nothing in the notes says a fix is needed; to be looked at. Telegram's TDLib (1.8.67):
+  the new version could not be read from here; to be looked at.
+- **Checks.** `go build ./...`, `go vet ./...`, `go test ./...` pass except `sig`, whose
+  test cannot link here because Signal's native library is not downloadable in the cloud
+  session (as before). `./gradlew check` is left to CI.
+- **To be seen on the owner's phone:** Google Voice still lists threads and plays/downloads
+  pictures; Instagram and Messenger connect and receive; WhatsApp unchanged.

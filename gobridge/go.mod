@@ -9,9 +9,9 @@ require (
 	github.com/mattn/go-sqlite3 v1.14.53
 	github.com/rs/zerolog v1.35.1
 	go.mau.fi/mautrix-gmessages v0.2611.1-0.20261203155611-9df4e4986bc2
-	go.mau.fi/mautrix-meta v0.2611.1-0.20261201135213-13c9976cfaca
-	go.mau.fi/util v0.11.2-0.20261124193158-ca7820d78067
-	go.mau.fi/whatsmeow v0.0.0-20261130232652-189ca997a8a8
+	go.mau.fi/mautrix-meta v0.2611.1-0.20261211100744-6d4fa10b8ec0
+	go.mau.fi/util v0.11.2-0.20261208005826-acd4f4cf73e2
+	go.mau.fi/whatsmeow v0.0.0-20261208180039-2e604102efac
 	golang.org/x/mobile v0.0.0-20260908204917-8b95e45f8d3e
 	google.golang.org/protobuf v1.36.12
 	modernc.org/sqlite v1.60.1
@@ -48,7 +48,7 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
-	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
+	github.com/petermattis/goid v0.0.0-20261202000921-637b57f4e54c // indirect
 	github.com/quic-go/qpack v0.6.0 // indirect
 	github.com/quic-go/quic-go v0.64.1 // indirect
 	github.com/refraction-networking/utls v1.8.2 // indirect
@@ -61,23 +61,23 @@ require (
 	github.com/vektah/gqlparser/v2 v2.5.27 // indirect
 	github.com/yuin/goldmark v1.8.7 // indirect
 	go.mau.fi/libsignal v0.2.3 // indirect
-	go.mau.fi/mautrix-gvoice v0.2605.0 // indirect
+	go.mau.fi/mautrix-gvoice v0.2611.1-0.20261130165153-97ac45aa8953 // indirect
 	go.mau.fi/mautrix-signal v0.2609.0 // indirect
 	go.mau.fi/zeroconfig v0.2.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
-	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
+	golang.org/x/exp v0.0.0-20261204235906-32bfc6760be1 // indirect
 	golang.org/x/image v0.48.0
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
-	golang.org/x/tools v0.52.1-0.20261106145633-d407941a339a // indirect
+	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa // indirect
 	google.golang.org/grpc v1.83.2 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
-	maunium.net/go/mautrix v0.33.1-0.20261201134405-8ab817763b0e // indirect
+	maunium.net/go/mautrix v0.33.1-0.20261202125714-450fe6fead9e // indirect
 	modernc.org/libc v1.77.1 // indirect
 	modernc.org/mathutil v1.7.1 // indirect
 	modernc.org/memory v1.12.1 // indirect
