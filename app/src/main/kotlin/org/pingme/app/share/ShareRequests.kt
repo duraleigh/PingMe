@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package org.pingme.app.share
 
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -74,33 +75,56 @@ class ShareRequests
         }
 
         companion object {
+            /**
+             * What a share carries. Apps hand things over in more than one way, and each is read
+             * (owner, 2026-12-11: "add support for every thing that its possible to share"): the
+             * files as one stream or a list of them, under either action, else the ones on the
+             * intent's clip; the words as plain or styled text or a list of texts, else the
+             * clip's text, else the subject line.
+             */
             fun payloadOf(intent: Intent?): SharePayload? {
                 val action = intent?.action ?: return null
-                val uris =
-                    when (action) {
-                        Intent.ACTION_SEND -> listOfNotNull(intent.stream())
-                        Intent.ACTION_SEND_MULTIPLE -> intent.streams()
-                        else -> return null
-                    }
-                val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+                if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return null
+                val clip = intent.clipItems()
+                val uris = (intent.streams() + listOfNotNull(intent.stream())).ifEmpty { clip.mapNotNull { it.uri } }
+                val text =
+                    sequenceOf(
+                        { intent.words() },
+                        { clip.mapNotNull { it.text?.toString()?.takeIf(String::isNotBlank) }.joinToString("\n") },
+                        { intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty() },
+                    ).map { it() }.firstOrNull { it.isNotBlank() }.orEmpty()
                 if (text.isBlank() && uris.isEmpty()) return null
-                return SharePayload(text, uris, intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID))
+                return SharePayload(text, uris.distinct(), intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID))
             }
 
+            // Styled text (a SpannableString) is not a String, so getStringExtra gives nothing for it.
+            private fun Intent.words(): String =
+                getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                    ?: getCharSequenceArrayListExtra(Intent.EXTRA_TEXT)?.joinToString("\n")
+                    ?: ""
+
+            private fun Intent.clipItems(): List<ClipData.Item> =
+                clipData?.let { clip -> (0 until clip.itemCount).map(clip::getItemAt) }.orEmpty()
+
+            // Each reader gives nothing when the extra is the other shape (one stream or a list).
             private fun Intent.stream(): Uri? =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                } else {
-                    @Suppress("DEPRECATION")
-                    getParcelableExtra(Intent.EXTRA_STREAM)
-                }
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                    }
+                }.getOrNull()
 
             private fun Intent.streams(): List<Uri> =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
-                } else {
-                    @Suppress("DEPRECATION")
-                    getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-                }
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+                    }
+                }.getOrNull().orEmpty().filterNotNull()
         }
     }

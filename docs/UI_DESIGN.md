@@ -490,8 +490,12 @@ the Google Voice app.
 
 ### 5.8 Attachments
 
-PingMe is in Android's share menu (owner, Gate G3): text, pictures, videos, sounds,
-files, and contact cards (owner, 2026-12-11) shared from another app open a picker of chats, with people from the networks that
+PingMe is in Android's share menu (owner, Gate G3) for everything that can be shared
+(owner, 2026-12-11: "add support for every thing that its possible to share"): text,
+pictures, videos, sounds, contact cards, and files of any type at all. Whatever the other
+app hands over is read: plain or styled text, one file or several, on the share itself or
+on its clip. Anything that is not a picture, video, sound, or contact card goes as a file.
+What is shared from another app opens a picker of chats, with people from the networks that
 can start a chat once a search is typed. The latest conversation comes first, as in Google
 Messages (owner, 2026-11-01, replacing the most-used order of 2026-10-10). A merged chat stands
 for its members, which are not listed on their own, so no one appears twice. Each send also puts that

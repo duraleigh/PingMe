@@ -5312,3 +5312,32 @@ option to share via".
   named. UI_DESIGN.md 5.8 now lists contact cards. Test: `ShareMenuTest`.
 - **To be seen on the owner's phone:** Contacts → a contact → Share lists Parley, and the
   card arrives in the chosen chat as a contact card.
+
+### 2026-12-11, later: the share menu takes everything
+
+Owner, once the contact card worked: "add support for every thing that its possible to
+share".
+
+- **The share menu.** MainActivity's two SEND filters, which named types one by one, are
+  now one filter for SEND and SEND_MULTIPLE with `*/*`, and a second with no type for a
+  share that names none (a typed filter never matches those). SEND_MULTIPLE had not named
+  text at all.
+- **The chat faces in Android's share pop-up.** `res/xml/shortcuts.xml` carried its own
+  copy of the old list (and had not been given the vCard types in the entry above), so a
+  face was never shown for a contact card. Its share-target is `*/*` too.
+- **Reading the share** (`ShareRequests.payloadOf`). Three gaps closed:
+  - words came from `getStringExtra(EXTRA_TEXT)`, which gives nothing for styled text (a
+    SpannableString is not a String), so such a share arrived empty; now
+    `getCharSequenceExtra`, and a list of texts under SEND_MULTIPLE, one to a line;
+  - files were read as one stream under SEND and a list under SEND_MULTIPLE only; both
+    shapes are now read under either action;
+  - when the extras carry nothing, the intent's ClipData is read (files and text), and the
+    subject line stands in for the words only when there are no others.
+- **Sending** needed nothing: `OutgoingFiles.copy` takes any readable item, and
+  `kindFor` sends what is not a picture, video, sound, contact card or place as a FILE;
+  an unreadable item is already said to be so.
+- Not part of the share menu, so not touched: opening a link or a file with PingMe
+  (ACTION_VIEW) and "message this number" links (ACTION_SENDTO).
+- Tests: `ShareMenuTest` (9).
+- **To be seen on the owner's phone:** PingMe listed when sharing a calendar entry, a web
+  page, a file from Files, and several items at once; each arrives in the chosen chat.

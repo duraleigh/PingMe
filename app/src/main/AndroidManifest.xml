@@ -67,29 +67,21 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-            <!-- PingMe in Android's share menu: text, pictures, videos, sounds, and files (owner, Gate G3),
-                 and contact cards, which the Contacts app shares as text/x-vcard, not as plain text or
-                 a file (owner, 2026-12-11). -->
+            <!-- PingMe in Android's share menu for everything that can be shared (owner, 2026-12-11:
+                 "add support for every thing that its possible to share"): any type at all, where the
+                 list used to name text, pictures, videos, sounds and files (owner, Gate G3) and so
+                 left out contact cards (text/x-vcard), calendar entries, web pages and the rest. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-                <data android:mimeType="text/x-vcard" />
-                <data android:mimeType="text/vcard" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/*" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/x-vcard" />
-                <data android:mimeType="text/vcard" />
-                <data android:mimeType="image/*" />
-                <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="application/*" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <!-- A share that names no type at all matches only a filter with no type. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

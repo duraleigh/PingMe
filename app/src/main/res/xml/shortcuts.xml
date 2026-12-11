@@ -3,11 +3,8 @@
 <!-- The chats in Android's own share pop-up (owner, 2026-11-01); see ShareShortcuts. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <share-target android:targetClass="org.pingme.app.MainActivity">
-        <data android:mimeType="text/plain" />
-        <data android:mimeType="image/*" />
-        <data android:mimeType="video/*" />
-        <data android:mimeType="audio/*" />
-        <data android:mimeType="application/*" />
+        <!-- Every type, like the share menu itself (owner, 2026-12-11). -->
+        <data android:mimeType="*/*" />
         <category android:name="org.pingme.category.SHARE" />
     </share-target>
 </shortcuts>
