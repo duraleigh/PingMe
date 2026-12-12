@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import org.pingme.core.ui.components.ChoiceSetting
 import org.pingme.core.ui.components.SettingsSectionHeader
 import org.pingme.core.ui.components.SwitchSetting
 import org.pingme.core.ui.R as UiR
+import org.pingme.core.ui.components.SettingRow as ListItem
 
 /** Obscure messages and Low priority (UI_DESIGN.md 10.7, 10.10). */
 @Composable
@@ -103,41 +103,44 @@ fun DetailsChatActions(
         }
         Action(R.string.details_delete, UiR.drawable.ic_delete, danger = true) { confirm = Confirm.DELETE }
     }
-    confirm?.let { which ->
-        ConfirmDialog(which, chat.nameOverride ?: chat.title, network, choices) { confirm = null }
+    when (confirm) {
+        Confirm.BLOCK -> {
+            org.pingme.app.inbox.BlockDialog(
+                name = chat.nameOverride ?: chat.title,
+                network = network,
+                canReportSpam = state.capabilities?.reportSpam == true,
+                onBlock = choices.onBlock,
+                onDismiss = { confirm = null },
+            )
+        }
+
+        Confirm.DELETE -> {
+            DeleteDialog(network, choices.onDelete) { confirm = null }
+        }
+
+        null -> {
+            Unit
+        }
     }
 }
 
 private enum class Confirm { BLOCK, DELETE }
 
-// The plain question before blocking or deleting.
+// The plain question before deleting.
 @Composable
-private fun ConfirmDialog(
-    which: Confirm,
-    name: String,
+private fun DeleteDialog(
     network: String,
-    choices: ChatChoices,
+    onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val block = which == Confirm.BLOCK
-    val question =
-        if (block) {
-            stringResource(
-                R.string.details_block_confirm,
-                name,
-                network,
-            )
-        } else {
-            stringResource(R.string.details_delete_confirm, network)
-        }
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { Text(question) },
+        text = { Text(stringResource(R.string.details_delete_confirm, network)) },
         confirmButton = {
             TextButton({
                 onDismiss()
-                if (block) choices.onBlock() else choices.onDelete()
-            }) { Text(stringResource(if (block) R.string.details_block else R.string.details_delete)) }
+                onDelete()
+            }) { Text(stringResource(R.string.details_delete)) }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )

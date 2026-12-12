@@ -29,6 +29,7 @@ class FakeFbBridge : FbBridge {
 
     override fun newSession(
         cookiesJson: String,
+        storePath: String,
         sink: FbEventSink,
     ): FbSession {
         val cookies = fbJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), cookiesJson)
@@ -44,6 +45,7 @@ class FakeMessenger {
     val reactions = ConcurrentHashMap<String, MutableList<String>>()
     val unsent = CopyOnWriteArraySet<String>()
     val accepted = CopyOnWriteArraySet<String>()
+    val blocked = CopyOnWriteArraySet<String>()
     val sessions = CopyOnWriteArrayList<FakeFbSession>()
     private val clock = AtomicLong(1_759_310_000_000)
     private val counter = AtomicLong(100)
@@ -80,6 +82,11 @@ class FakeFbSession(
     @Volatile var connected = false
     private val pending = CopyOnWriteArrayList<FbEvent>()
     private val threads = ConcurrentHashMap<String, FbThread>()
+
+    /** Messenger also has [thread], for a test that needs a chat the pretend one does not start with. */
+    fun list(thread: FbThread) {
+        threads[thread.id] = thread
+    }
 
     init {
         network.sessions += this
@@ -206,6 +213,10 @@ class FakeFbSession(
 
     override fun deleteThread(thread: String) {
         threads.remove(thread)
+    }
+
+    override fun block(userId: String) {
+        network.blocked += userId
     }
 
     override fun download(

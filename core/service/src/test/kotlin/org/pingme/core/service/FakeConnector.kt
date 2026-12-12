@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /** A scriptable connector for testing the service. Not the demo network (that is P1.5). */
 class FakeConnector : Connector {
     override val network = NetworkId.DEMO
-    override val capabilities =
+    override var capabilities =
         Capabilities(
             reply = ReplyRule.NATIVE,
             deleteForMe = true,
@@ -59,6 +59,8 @@ class FakeConnector : Connector {
     val connects = AtomicInteger()
     var chats: List<ChatSnapshot> = emptyList()
     var history: List<MessageSnapshot> = emptyList()
+    val historyCalls = AtomicInteger()
+    var beforeHistory: suspend () -> Unit = {}
     var sendResult: (OutgoingMessage) -> SendResult = { SendResult.Failed("not scripted", retryable = false) }
     var download: (Attachment) -> File = { error("not scripted") }
     val readMarkers = CopyOnWriteArrayList<Pair<ChatId, MessageId>>()
@@ -93,6 +95,8 @@ class FakeConnector : Connector {
         before: MessageId?,
         limit: Int,
     ): List<MessageSnapshot> {
+        historyCalls.incrementAndGet()
+        beforeHistory()
         val newestFirst = history.filter { it.message.chatId == chatId }.sortedByDescending { it.message.sentAt }
         val older =
             if (before == null) {
@@ -149,17 +153,32 @@ class FakeConnector : Connector {
         personHandles: List<String>,
     ): ChatId = throw UnsupportedCapabilityException("not used")
 
-    override suspend fun block(chatId: ChatId) = throw UnsupportedCapabilityException("not used")
+    /** Each chat blocked, with whether it was reported as spam too. */
+    val blocked = CopyOnWriteArrayList<Pair<ChatId, Boolean>>()
+
+    override suspend fun block(chatId: ChatId) {
+        if (!capabilities.block) throw UnsupportedCapabilityException("not used")
+        blocked += chatId to false
+    }
+
+    override suspend fun blockAndReportSpam(chatId: ChatId) {
+        if (!capabilities.reportSpam) throw UnsupportedCapabilityException("no spam reports here")
+        blocked += chatId to true
+    }
 
     override suspend fun edit(
         messageId: MessageId,
         text: String,
     ) = throw UnsupportedCapabilityException("not used")
 
+    var moveFails = false
+
     override suspend fun moveFolder(
         chatId: ChatId,
         folder: ChatFolder,
-    ) = Unit
+    ) {
+        if (moveFails) throw UnsupportedCapabilityException("not moved")
+    }
 
     override suspend fun respondToRequest(
         chatId: ChatId,

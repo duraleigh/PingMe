@@ -292,6 +292,17 @@ class DemoConnector(
         server.emit(world, ConnectorEvent.ChatRemoved(world.accountId, chatId))
     }
 
+    /** Chats reported as spam while being blocked, so a test can see the tick box reach the network. */
+    val reportedSpam: MutableSet<ChatId> =
+        java.util.concurrent.ConcurrentHashMap
+            .newKeySet()
+
+    override suspend fun blockAndReportSpam(chatId: ChatId) {
+        if (!capabilities.reportSpam) throw UnsupportedCapabilityException("The demo network takes no spam reports now")
+        block(chatId)
+        reportedSpam += chatId
+    }
+
     /** Finds or makes a chat on the demo network with people known only by their handles. */
     private suspend fun openChat(
         accountId: AccountId,

@@ -658,7 +658,7 @@ func (s *Session) Block(jid string) error {
 	}
 	ctx, cancel := s.ctx()
 	defer cancel()
-	_, err = s.client.UpdateBlocklist(ctx, user, events.BlocklistChangeActionBlock)
+	_, err = s.client.UpdateBlocklist(ctx, user, events.BlocklistChangeActionBlock, "")
 	return wrap(err)
 }
 
