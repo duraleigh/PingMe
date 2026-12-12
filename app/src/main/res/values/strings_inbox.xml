@@ -78,6 +78,7 @@
     <string name="action_obscure">Obscure messages</string>
     <string name="action_unobscure">Stop obscuring</string>
     <string name="action_delete">Delete chat</string>
+    <string name="action_block">Block</string>
     <string name="inbox_select_row">Select this chat</string>
     <string name="inbox_selection_close">Stop selecting</string>
     <string name="inbox_bulk_read">Marked %1$s chats as read</string>
@@ -95,6 +96,8 @@
     <string name="inbox_archived">%1$s archived</string>
     <string name="inbox_low_priority_done">%1$s moved to Low priority</string>
     <string name="inbox_deleted">%1$s deleted</string>
+    <string name="inbox_blocked">%1$s blocked</string>
+    <string name="inbox_block_failed">%1$s could not be blocked. Check the connection and try again.</string>
     <string name="inbox_pin_limit">You can pin up to 12 chats</string>
 
     <!-- FAB menu -->

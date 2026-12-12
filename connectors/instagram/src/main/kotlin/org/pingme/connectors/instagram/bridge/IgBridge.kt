@@ -110,6 +110,9 @@ interface IgSession {
 
     fun deleteThread(fbid: String)
 
+    /** Blocks a person on Instagram, by their Instagram user id ([IgUser.igid]). */
+    fun block(igUserId: String)
+
     fun download(
         url: String,
         destPath: String,

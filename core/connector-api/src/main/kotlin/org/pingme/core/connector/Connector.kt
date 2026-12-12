@@ -125,6 +125,13 @@ interface Connector {
      */
     suspend fun block(chatId: ChatId)
 
+    /**
+     * Blocks as [block] does and also reports the chat to the network as spam. Throws when
+     * `capabilities.reportSpam` is false, which is every network but Google Messages.
+     */
+    suspend fun blockAndReportSpam(chatId: ChatId): Unit =
+        throw UnsupportedCapabilityException("This network has no spam report from PingMe")
+
     /** Instagram only: moves a chat between Primary and General. */
     suspend fun moveFolder(
         chatId: ChatId,

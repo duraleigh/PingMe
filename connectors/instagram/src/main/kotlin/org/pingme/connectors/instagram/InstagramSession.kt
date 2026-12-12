@@ -577,6 +577,16 @@ internal class InstagramSession(
         accept: Boolean,
     ) = request { if (accept) session.acceptRequest(chatId.remoteId) else session.deleteThread(chatId.remoteId) }
 
+    /** Blocks the other person in a one-to-one chat on Instagram itself (owner, 2026-12-11). */
+    suspend fun block(chatId: ChatId) {
+        val thread = go.threadJson(request { session.thread(chatId.remoteId) })
+        val other = thread.users.filterNot { it.isMe }
+        if (thread.isGroup || other.size != 1) throw UnsupportedCapabilityException("Only a person can be blocked")
+        request { session.block(other.single().igid) }
+        org.pingme.core.connector.Diag
+            .note(TAG, "Blocked the person in thread ${chatId.remoteId} on Instagram")
+    }
+
     suspend fun download(
         attachment: Attachment,
         target: File,

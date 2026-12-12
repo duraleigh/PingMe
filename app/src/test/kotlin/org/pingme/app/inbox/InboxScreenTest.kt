@@ -202,6 +202,36 @@ class InboxScreenTest {
         compose.onNodeWithText("Dad").assertExists()
     }
 
+    /** Block is on the sheet, asks first, and can report spam where the network takes reports (owner, 2026-12-11). */
+    @Test
+    fun pressAndHoldBlocksAChatAfterAskingAndCanReportItAsSpam() {
+        show()
+        compose.onNodeWithText("Dad").performTouchInput { longClick() }
+        compose.onNodeWithText("Block").performClick()
+        waitFor { compose.onAllNodesWithText("Also report to Demo as spam").fetchSemanticsNodes().isNotEmpty() }
+        // The question, as a screen reader sees it (P8.1).
+        compose.assertAccessible()
+        compose.onNodeWithText("Also report to Demo as spam").performClick()
+        compose.onNodeWithText("Block").performClick()
+        waitFor { runBlocking { demo.chats.get(id("dad")) } == null }
+        assertEquals(setOf(id("dad")), demo.demo.reportedSpam.toSet())
+    }
+
+    @Test
+    fun blockingWithoutTheTickReportsNothingAndCancelBlocksNothing() {
+        show()
+        compose.onNodeWithText("Dad").performTouchInput { longClick() }
+        compose.onNodeWithText("Block").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Dad").assertExists()
+        compose.onNodeWithText("Dad").performTouchInput { longClick() }
+        compose.onNodeWithText("Block").performClick()
+        waitFor { compose.onAllNodesWithText("Also report to Demo as spam").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Block").performClick()
+        waitFor { runBlocking { demo.chats.get(id("dad")) } == null }
+        assertTrue(demo.demo.reportedSpam.isEmpty())
+    }
+
     @Test
     fun swipingRightMarksReadAndLeftArchivesWithUndo() {
         show()

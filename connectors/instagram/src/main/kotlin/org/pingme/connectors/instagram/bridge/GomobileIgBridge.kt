@@ -103,6 +103,8 @@ private class GomobileSession(
 
     override fun deleteThread(fbid: String) = session.deleteThread(fbid)
 
+    override fun block(igUserId: String) = session.block(igUserId)
+
     override fun download(
         url: String,
         destPath: String,

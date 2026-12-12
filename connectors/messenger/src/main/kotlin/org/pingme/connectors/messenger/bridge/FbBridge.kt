@@ -98,6 +98,9 @@ interface FbSession {
 
     fun deleteThread(thread: String)
 
+    /** Blocks a person on Messenger, by their user id. */
+    fun block(userId: String)
+
     fun download(
         url: String,
         mime: String,

@@ -5341,3 +5341,42 @@ share".
 - Tests: `ShareMenuTest` (9).
 - **To be seen on the owner's phone:** PingMe listed when sharing a calendar entry, a web
   page, a file from Files, and several items at once; each arrives in the chosen chat.
+
+### 2026-12-11, evening: blocking and spam reports
+
+Owner: "I need a way to block senders or mark them as spam so their messages no longer come
+to my phone". His two answers, from the pop-up: Block on the chat list's press-and-hold
+sheet as well as in Chat details; no Blocked list inside PingMe for now.
+
+- **What was there.** `Connector.block` → `ChatActions.block` (block on the network, then
+  hide and delete the chat here), offered only in Chat details, and only on WhatsApp,
+  Telegram and Google Voice. Google Messages, Instagram and Messenger said "Block people in
+  X itself". No spam report anywhere.
+- **The libraries could already do it** (read in the module cache, not guessed):
+  - Google Messages: `libgm` `UpdateConversation` with `ConversationActionStatus_BLOCK`, or
+    `BLOCK_AND_REPORT`, `Action5{Field2:true}` and the other person's number, the request
+    mautrix-gmessages' own `HandleMatrixBlockUser` sends. New `gm.Session.Block(conversationID,
+    reportSpam)`; the request is built by `blockRequest` (tested). The phone then lists the
+    conversation as `BLOCKED_FOLDER` / `SPAM_FOLDER`, which `GoBridge.isGone` already drops.
+  - Messenger: `socket.SetUserBlockStatusTask` (action 1). New `fb.Session.Block(userID)`.
+  - Instagram: `instameow` `SetUserBlocked(igUserID, true)`. New `ig.Session.Block(igUserID)`.
+  - Neither Meta path has a spam report (upstream: "spam reporting is not supported").
+  - Signal (signalmeow has no block call) and Facebook Page stay as they were.
+- **Kotlin.** `Capabilities.reportSpam` (default false; true for Google Messages and the demo
+  network) and `Connector.blockAndReportSpam` (throws unless overridden). `block` is now true
+  for Google Messages, Instagram and Messenger; the last two block a person only and refuse
+  a group with "Only a person can be blocked", as Telegram does. `ChatActions.block(id,
+  reportSpam)`.
+- **Screens.** One `BlockDialog` for both places, with the tick box "Also report to
+  <network> as spam" where `reportSpam` is true, off until ticked. The press-and-hold sheet
+  gains Block above Delete (`ChatAction.BLOCK`, `BlockCalls`, `RowActions.blockChoice` /
+  `block`), not offered for a merged chat; a refusal is said in the snackbar.
+- UI_DESIGN.md 3.1, 3.4 and the section 8 table say all this.
+- Tests: Go `TestBlockingAsksThePhoneAsMessagesForWebDoes`; `BlockTest` (Google Messages),
+  `IgBlockTest`, `FbBlockTest`, two in `ChatActionsTest`, two in `InboxScreenTest`.
+- **Not proven by any test, and only the owner's phone can show it:** that the phone
+  really accepts the block request (the tests use a pretend phone). To be seen on his
+  phone: press and hold a spam text → Block → tick the box → Block; the chat leaves Parley,
+  shows under "Spam & blocked" in the Google Messages app, and the sender's next text does
+  not arrive. Undo is in Google Messages → Spam & blocked → Unblock.
+

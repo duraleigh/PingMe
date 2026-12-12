@@ -173,8 +173,9 @@ class GmessagesConnector(
         return session(accountId).openChat(personHandles.map(::number), title)
     }
 
-    override suspend fun block(chatId: ChatId): Unit =
-        throw UnsupportedCapabilityException("Block people in Google Messages itself")
+    override suspend fun block(chatId: ChatId) = session(chatId.accountId).block(chatId, reportSpam = false)
+
+    override suspend fun blockAndReportSpam(chatId: ChatId) = session(chatId.accountId).block(chatId, reportSpam = true)
 
     override suspend fun moveFolder(
         chatId: ChatId,
@@ -226,7 +227,8 @@ class GmessagesConnector(
                 folders = false,
                 startConversation = true,
                 createGroup = true,
-                block = false,
+                block = true,
+                reportSpam = true,
                 multiAccount = false,
                 calls = CallRule(CallMethod.DIALER, CallMethod.MEET),
                 // One picture per message, as the Messages app itself sends them.

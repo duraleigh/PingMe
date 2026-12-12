@@ -276,9 +276,16 @@ class ChatActions
             }
         }
 
-        /** Blocks the other side on the network and removes the chat here (UI_DESIGN.md 6.4). */
-        suspend fun block(id: ChatId) {
-            connectorFor(id.accountId).block(id)
+        /**
+         * Blocks the other side on the network and removes the chat here (UI_DESIGN.md 6.4);
+         * [reportSpam] also reports the chat to the network as spam, where it takes reports.
+         */
+        suspend fun block(
+            id: ChatId,
+            reportSpam: Boolean = false,
+        ) {
+            val connector = connectorFor(id.accountId)
+            if (reportSpam) connector.blockAndReportSpam(id) else connector.block(id)
             chats.hide(
                 id,
                 kotlin.time.Clock.System
@@ -297,6 +304,9 @@ class ChatActions
             applier.applyChats(connector.syncChats(accountId).filter { it.id == id })
             return id
         }
+
+        /** What [network] can do, for a list that offers Block only where it works; null when not in this build. */
+        fun capabilitiesOf(network: org.pingme.core.model.NetworkId) = registry[network]?.capabilities
 
         private suspend fun connectorFor(accountId: AccountId): Connector {
             val network =

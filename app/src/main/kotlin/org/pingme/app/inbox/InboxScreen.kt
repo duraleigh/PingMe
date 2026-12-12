@@ -93,6 +93,7 @@ fun InboxRoute(
                 onSwipe = viewModel::swipe,
                 onAction = viewModel::perform,
                 onBulk = viewModel::bulk,
+                blocking = BlockCalls(viewModel::blockChoice, viewModel::block),
                 onStatus = {
                     if (state.accounts.any { it.network == org.pingme.core.model.NetworkId.DEMO }) {
                         viewModel.cycleDemoState()
@@ -142,6 +143,8 @@ class InboxCallbacks(
     val onBulk: (List<ChatRow>, BulkAction) -> Unit = { _, _ -> },
     /** A pinned tile dragged to a new place (owner, 2026-10-05). */
     val onMovePin: (ChatId, Int) -> Unit = { _, _ -> },
+    /** Block on a row's press-and-hold sheet (owner, 2026-12-11). */
+    val blocking: BlockCalls = BlockCalls(),
 )
 
 /**
@@ -203,7 +206,7 @@ fun InboxScreen(
             }
         }
     }
-    holding?.let { row -> ChatActionSheet(row, { callbacks.onAction(row, it) }, { holding = null }) }
+    ChatActionSheet(holding, callbacks.onAction, callbacks.blocking) { holding = null }
     if (selection.confirmingDelete) {
         ConfirmBulkDelete(
             count = selectedRows.size,

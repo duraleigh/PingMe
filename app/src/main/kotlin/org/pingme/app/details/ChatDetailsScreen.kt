@@ -97,7 +97,7 @@ fun ChatDetailsRoute(
                         onLowPriority = viewModel::setLowPriority,
                         onFolder = viewModel::moveTo,
                         onArchived = viewModel::setArchived,
-                        onBlock = { viewModel.block(navigation.onLeft) },
+                        onBlock = { viewModel.block(it, navigation.onLeft) },
                         onDelete = { viewModel.delete(navigation.onLeft) },
                     ),
             ),

@@ -440,6 +440,17 @@ func (s *Session) MoveThread(fbid, folder string) (string, error) {
 	return resp.Data.Folder, nil
 }
 
+// Block blocks a person on Instagram, by their Instagram user id (User.IGID), as Block in
+// a chat's details does there. Instagram has no spam report on this path.
+func (s *Session) Block(igUserID string) error {
+	if igUserID == "" {
+		return fmt.Errorf("%w: this person's Instagram id is not known", ErrRejected)
+	}
+	ctx, cancel := s.ctx()
+	defer cancel()
+	return wrap(s.client.SetUserBlocked(ctx, igUserID, true))
+}
+
 // DeleteThread removes a conversation (declining a request, or leaving it behind).
 func (s *Session) DeleteThread(fbid string) error {
 	ctx, cancel := s.ctx()

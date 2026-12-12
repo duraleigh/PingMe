@@ -67,6 +67,7 @@
     <string name="details_archive">Archive chat</string>
     <string name="details_unarchive">Unarchive chat</string>
     <string name="details_block">Block</string>
+    <string name="block_report_spam">Also report to %1$s as spam</string>
     <string name="details_block_confirm">Block %1$s on %2$s? They will not be able to message you there, and the chat leaves Parley.</string>
     <string name="details_delete">Delete chat</string>
     <string name="details_delete_confirm">Delete this chat and its messages from this phone? %1$s keeps its own copy.</string>

@@ -32,7 +32,7 @@ class ChatChoices(
     val onLowPriority: (Boolean) -> Unit,
     val onFolder: (ChatFolder) -> Unit,
     val onArchived: (Boolean) -> Unit,
-    val onBlock: () -> Unit,
+    val onBlock: (reportSpam: Boolean) -> Unit,
     val onDelete: () -> Unit,
 )
 

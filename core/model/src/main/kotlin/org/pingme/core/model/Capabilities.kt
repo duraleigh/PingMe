@@ -37,6 +37,11 @@ data class Capabilities(
      * the service sends a draft with more as that many messages.
      */
     val attachmentsPerMessage: Int = Int.MAX_VALUE,
+    /**
+     * A chat can be reported to the network as spam while it is blocked ("Block & report
+     * spam" in Google Messages; owner, 2026-12-11). Only where [block] is true.
+     */
+    val reportSpam: Boolean = false,
 )
 
 /** How long after sending an action stays available. */

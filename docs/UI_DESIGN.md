@@ -128,8 +128,10 @@ Design system: Material 3 Expressive, implemented with Jetpack Compose Material 
   set independently, and either can be turned off.
 - **Press and hold** on any row or pinned tile opens an action sheet for that chat:
   Pin or unpin, Mark read or unread, Mute or unmute, Archive, Low priority, Obscure
-  messages, Delete chat. There is no per-row pin icon; pinning lives here and in the
-  swipe actions, which keeps every row free of chrome.
+  messages, Block, Delete chat. There is no per-row pin icon; pinning lives here and in the
+  swipe actions, which keeps every row free of chrome. Block (owner, 2026-12-11) is on the
+  sheet only where the network can block from PingMe (section 8), and not for a merged
+  chat; it asks the same question as Chat details (section 3.4) before anything happens.
 - **Status bar**: content is drawn edge to edge and the top bar is inset by exactly the
   system status bar height, 24 dp on most phones, and nothing more.
 - **Filters**: the bottom bar, section 3.1 above, and section 10.4 for spaces.
@@ -237,6 +239,18 @@ Reached from the chat header. Sections:
 - Avatar source (Google Contacts photo or a network profile photo) and an editable
   display name, section 10.18.
 - Pin chat, archive, block, delete chat.
+
+**Block** (owner, 2026-12-11: "a way to block senders or mark them as spam so their
+messages no longer come to my phone"). Blocking is done on the network itself, never only
+inside PingMe, so the sender is stopped in every app: on Google Messages the phone files
+the conversation under Spam & blocked and no longer delivers the sender's texts. A plain
+question comes first ("Block Sam on WhatsApp? They will not be able to message you there,
+and the chat leaves PingMe."). Where the network takes spam reports (Google Messages,
+its "Block & report spam") the question carries a tick box, "Also report to Google
+Messages as spam", off until ticked, because a report hands the conversation's recent
+messages to the network. On the other networks there is no tick box. After a block the
+chat leaves PingMe; if the network refuses, the chat stays and a line says so. Unblocking
+is done in the network's own app (owner, 2026-12-11: no Blocked list in PingMe for now).
 
 ### 3.5 Appearance studio (Settings > Appearance)
 
@@ -710,6 +724,8 @@ the expected result.
 | Inbox folders | No | No | No | Folders (Telegram) | No | Primary, General, Requests | No | Inbox, Requests | No |
 | Several accounts at once | One phone number | One SIM per account | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Start new conversation | Yes | Yes | Yes | Yes | Yes | Yes | Open question, library cannot today | Yes, by name | No, people write first |
+| Block a sender | Yes, on the phone | No | Yes | Yes, a person | No, in Signal itself | Yes, a person | Yes | Yes, a person | No |
+| Report spam when blocking | Yes | No | No | No | No | No | No | No | No |
 
 ---
 

@@ -99,6 +99,11 @@ private class GomobileSession(
 
     override fun setTyping(conversationId: String) = session.setTyping(conversationId)
 
+    override fun block(
+        conversationId: String,
+        reportSpam: Boolean,
+    ) = session.block(conversationId, reportSpam)
+
     override fun getOrCreateConversation(
         numbersJson: String,
         groupName: String,

@@ -81,6 +81,9 @@ class FakePhone(
     val typingSent = AtomicInteger()
     val readMarks = ConcurrentHashMap<String, String>()
 
+    /** Conversations blocked on the phone, each with whether it was also reported as spam. */
+    val blocked = ConcurrentHashMap<String, Boolean>()
+
     /** While true, a send reaches the phone but its answer is lost; [sendUnanswered] has the phone send them. */
     @Volatile var answersLost = false
     internal val unanswered = java.util.concurrent.CopyOnWriteArrayList<GmSendRequest>()
@@ -369,6 +372,13 @@ private class FakeSession(
         messageId: String,
     ) {
         phone.readMarks[conversationId] = messageId
+    }
+
+    override fun block(
+        conversationId: String,
+        reportSpam: Boolean,
+    ) {
+        phone.blocked[conversationId] = reportSpam
     }
 
     override fun setTyping(conversationId: String) {

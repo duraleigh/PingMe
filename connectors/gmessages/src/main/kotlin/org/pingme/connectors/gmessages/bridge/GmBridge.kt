@@ -111,6 +111,15 @@ interface GmSession {
 
     fun setTyping(conversationId: String)
 
+    /**
+     * Blocks the conversation on the phone itself, as Block does in Google Messages;
+     * [reportSpam] also reports it to Google ("Block & report spam").
+     */
+    fun block(
+        conversationId: String,
+        reportSpam: Boolean,
+    )
+
     /** [numbersJson] is a JSON array of phone numbers; returns a [GmConversation]. */
     fun getOrCreateConversation(
         numbersJson: String,

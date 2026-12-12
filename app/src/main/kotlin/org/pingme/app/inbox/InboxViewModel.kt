@@ -273,6 +273,13 @@ class InboxViewModel
             action: ChatAction,
         ) = rowActions.perform(row, action)
 
+        fun blockChoice(row: ChatRow) = rowActions.blockChoice(row)
+
+        fun block(
+            row: ChatRow,
+            reportSpam: Boolean,
+        ) = rowActions.block(row, reportSpam)
+
         fun bulk(
             rows: List<ChatRow>,
             action: BulkAction,

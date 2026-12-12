@@ -88,6 +88,8 @@ private class GomobileSession(
 
     override fun deleteThread(thread: String) = session.deleteThread(thread)
 
+    override fun block(userId: String) = session.block(userId)
+
     override fun download(
         url: String,
         mime: String,

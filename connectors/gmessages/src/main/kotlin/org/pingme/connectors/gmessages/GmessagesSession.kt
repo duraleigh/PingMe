@@ -630,6 +630,19 @@ internal class GmessagesSession(
         request { session.deleteMessage(remote) }
     }
 
+    /**
+     * Blocks the chat's sender on the phone, optionally reporting the chat as spam too. The
+     * phone then files the conversation under Spam & blocked, which PingMe already reads as gone.
+     */
+    suspend fun block(
+        chatId: ChatId,
+        reportSpam: Boolean,
+    ) {
+        val conversation = go.liveConversation(chatId.remoteId)
+        request { session.block(conversation, reportSpam) }
+        Diag.note(TAG, "Blocked a conversation on the phone (report spam=$reportSpam)")
+    }
+
     suspend fun markRead(
         chatId: ChatId,
         upTo: MessageId,

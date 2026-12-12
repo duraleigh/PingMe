@@ -17,7 +17,16 @@ import org.pingme.core.service.ChatActions
 import org.pingme.core.ui.theme.SwipeAction
 
 /** Something a swipe or the action sheet does to a chat (UI_DESIGN.md 3.1). */
-enum class ChatAction { PIN, READ, MUTE, ARCHIVE, LOW_PRIORITY, OBSCURE, MOVE_FOLDER, DELETE }
+enum class ChatAction { PIN, READ, MUTE, ARCHIVE, LOW_PRIORITY, OBSCURE, MOVE_FOLDER, BLOCK, DELETE }
+
+/** How a chat can be blocked from its row: plainly, or with the choice to report it as spam too. */
+enum class BlockChoice { BLOCK, BLOCK_OR_REPORT }
+
+/** What the press-and-hold sheet needs for Block: whether a row has it, and the doing of it. */
+class BlockCalls(
+    val choice: (ChatRow) -> BlockChoice? = { null },
+    val block: (ChatRow, Boolean) -> Unit = { _, _ -> },
+)
 
 /** What the selection bar does to every selected chat at once (owner, Gate G3). */
 enum class BulkAction { READ, UNREAD, MUTE, ARCHIVE, LOW_PRIORITY, MERGE, MOVE_GENERAL, DELETE }
@@ -115,9 +124,48 @@ class RowActions(
                     moveFolder(chat, if (chat.folder == ChatFolder.GENERAL) ChatFolder.PRIMARY else ChatFolder.GENERAL)
                 }
 
+                // Block asks its question first and comes in through [block].
+                ChatAction.BLOCK -> {
+                    return@launch
+                }
+
                 ChatAction.DELETE -> {
                     delete(chat)
                 }
+            }
+        }
+    }
+
+    /**
+     * Whether Block is on this row's sheet (owner, 2026-12-11: "a way to block senders or mark
+     * them as spam"): only where the network blocks from here, and not for a merged chat,
+     * which is several people's chats on several networks.
+     */
+    fun blockChoice(row: ChatRow): BlockChoice? {
+        val can = actions.capabilitiesOf(row.network)
+        return when {
+            row.isMerged || can?.block != true -> null
+            can.reportSpam -> BlockChoice.BLOCK_OR_REPORT
+            else -> BlockChoice.BLOCK
+        }
+    }
+
+    /** Blocks on the network, after the question; the chat leaves, or the network's reason is said. */
+    fun block(
+        row: ChatRow,
+        reportSpam: Boolean,
+    ) {
+        scope.launch {
+            try {
+                actions.block(row.id, reportSpam)
+                channel.send(InboxMessage(R.string.inbox_blocked, row.title))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                android.util.Log.w("PingMeInbox", "Could not block ${row.id.value}", e)
+                channel.send(InboxMessage(R.string.inbox_block_failed, row.title))
             }
         }
     }

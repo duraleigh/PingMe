@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/google/uuid"
 	"github.com/rs/zerolog"
 	"go.mau.fi/mautrix-meta/pkg/messagix"
 	"go.mau.fi/mautrix-meta/pkg/messagix/cookies"
@@ -605,6 +606,36 @@ func (s *Session) Edit(messageID, text string) error {
 	defer cancel()
 	_, err := s.client.ExecuteTasks(ctx, &socket.EditMessageTask{MessageID: messageID, Text: text})
 	return wrap(err)
+}
+
+// Block blocks a person on Messenger, as "Block messages and calls" does there: they can
+// no longer message this account. Messenger has no spam report on this path.
+func (s *Session) Block(userID string) error {
+	id, err := parseID(userID)
+	if err != nil {
+		return err
+	}
+	if !s.isLive() {
+		return ErrNotConnected
+	}
+	ctx, cancel := s.ctx()
+	defer cancel()
+	resp, err := s.client.ExecuteTasks(ctx, &socket.SetUserBlockStatusTask{
+		BlockeeID:       id,
+		RequestID:       uuid.NewString(),
+		UserBlockAction: 1,
+	})
+	if err != nil {
+		return wrap(err)
+	}
+	if resp != nil {
+		for _, reset := range resp.LSResetUserBlockStatus {
+			if reset.ContactID == id && !reset.Success {
+				return fmt.Errorf("%w: Messenger refused the block", ErrRejected)
+			}
+		}
+	}
+	return nil
 }
 
 // MarkRead marks the thread read up to a time.

@@ -147,8 +147,7 @@ class InstagramConnector(
         personHandles: List<String>,
     ): ChatId = throw UnsupportedCapabilityException("Make Instagram groups in Instagram itself for now")
 
-    override suspend fun block(chatId: ChatId): Unit =
-        throw UnsupportedCapabilityException("Block people in Instagram itself")
+    override suspend fun block(chatId: ChatId) = session(chatId.accountId).block(chatId)
 
     override suspend fun moveFolder(
         chatId: ChatId,
@@ -212,7 +211,7 @@ class InstagramConnector(
                 folders = true,
                 startConversation = false,
                 createGroup = false,
-                block = false,
+                block = true,
                 multiAccount = true,
                 calls = CallRule(CallMethod.OPEN_THREAD, CallMethod.OPEN_THREAD),
             )

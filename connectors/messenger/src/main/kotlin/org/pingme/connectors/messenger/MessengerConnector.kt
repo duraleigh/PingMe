@@ -156,8 +156,7 @@ class MessengerConnector(
         personHandles: List<String>,
     ): ChatId = throw UnsupportedCapabilityException("Make Messenger groups in Messenger itself for now")
 
-    override suspend fun block(chatId: ChatId): Unit =
-        throw UnsupportedCapabilityException("Block people in Messenger itself")
+    override suspend fun block(chatId: ChatId) = session(chatId.accountId).block(chatId)
 
     override suspend fun moveFolder(
         chatId: ChatId,
@@ -225,7 +224,7 @@ class MessengerConnector(
                 folders = true,
                 startConversation = true,
                 createGroup = false,
-                block = false,
+                block = true,
                 multiAccount = true,
                 calls = CallRule(CallMethod.OPEN_THREAD, CallMethod.OPEN_THREAD),
             )

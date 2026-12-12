@@ -45,6 +45,7 @@ class FakeInstagram {
     val reactions = ConcurrentHashMap<String, MutableList<String>>()
     val unsent = CopyOnWriteArraySet<String>()
     val accepted = CopyOnWriteArraySet<String>()
+    val blocked = CopyOnWriteArraySet<String>()
     val sessions = CopyOnWriteArrayList<FakeIgSession>()
 
     /** Threads the inbox's first page lists besides Sam's, with their folder fields as Instagram sends them. */
@@ -245,6 +246,10 @@ class FakeIgSession(
     }
 
     override fun deleteThread(fbid: String) = Unit
+
+    override fun block(igUserId: String) {
+        network.blocked += igUserId
+    }
 
     override fun download(
         url: String,

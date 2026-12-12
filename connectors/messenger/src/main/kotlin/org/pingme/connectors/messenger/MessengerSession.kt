@@ -271,6 +271,18 @@ internal class MessengerSession(
         accept: Boolean,
     ) = request { if (accept) session.acceptRequest(chatId.remoteId) else session.deleteThread(chatId.remoteId) }
 
+    /**
+     * Blocks the other person in a one-to-one chat on Messenger itself (owner, 2026-12-11).
+     * Such a chat is shown under the other person's own id, which is what Messenger blocks.
+     */
+    suspend fun block(chatId: ChatId) {
+        val thread = go.threadJson(request { session.thread(chatId.remoteId) })
+        if (thread.isGroup) throw UnsupportedCapabilityException("Only a person can be blocked")
+        request { session.block(thread.id) }
+        org.pingme.core.connector.Diag
+            .note(TAG, "Blocked the person in thread ${thread.id} on Messenger")
+    }
+
     /** A new chat with a person, by user id or by searching a name (the first match). */
     suspend fun startConversation(handle: String): ChatId {
         val userId =

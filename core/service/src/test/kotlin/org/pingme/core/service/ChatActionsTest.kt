@@ -240,4 +240,31 @@ class ChatActionsTest : ServiceTest() {
             applier.applyChats(listOf(chatSnapshot().copy(folder = ChatFolder.PRIMARY)))
             assertEquals(ChatFolder.PRIMARY, chats.get(id)?.folder)
         }
+
+    /** Blocking is done on the network first; only then does the chat leave (owner, 2026-12-11). */
+    @Test
+    fun blockingTellsTheNetworkAndTheChatLeaves() =
+        runTest {
+            val (plain, spam) = seed(2)
+            connector.capabilities = connector.capabilities.copy(block = true, reportSpam = true)
+            actions.block(plain)
+            actions.block(spam, reportSpam = true)
+            assertEquals(listOf(plain to false, spam to true), connector.blocked.toList())
+            assertNull(chats.get(plain))
+            assertNull(chats.get(spam))
+            // The network's next listing of a blocked chat does not bring it back.
+            applier.applyChats(listOf(chatSnapshot(remote = "c1", unread = 2)))
+            assertNull(chats.get(plain))
+        }
+
+    @Test
+    fun aBlockTheNetworkRefusesLeavesTheChatWhereItWas() =
+        runTest {
+            val (id) = seed()
+            connector.capabilities = connector.capabilities.copy(block = true)
+            val refused = runCatching { actions.block(id, reportSpam = true) }
+            assertTrue(refused.exceptionOrNull() is org.pingme.core.connector.UnsupportedCapabilityException)
+            assertTrue(connector.blocked.isEmpty())
+            assertEquals(id, chats.get(id)?.id)
+        }
 }

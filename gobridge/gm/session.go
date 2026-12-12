@@ -478,6 +478,58 @@ func (s *Session) MarkRead(conversationID, messageID string) error {
 	return wrapRequestError(s.client.MarkRead(ctx, conversationID, messageID))
 }
 
+// Block blocks the conversation on the phone, as "Block" does in Google Messages itself;
+// reportSpam also reports it to Google ("Block & report spam"). The phone files the
+// conversation under Spam & blocked and stops delivering the sender's messages, so this
+// holds in every app on the phone, not only here (owner, 2026-12-11).
+func (s *Session) Block(conversationID string, reportSpam bool) error {
+	ctx, cancel := s.requestContext()
+	defer cancel()
+	conv, err := s.client.GetConversation(ctx, conversationID)
+	if err != nil {
+		return wrapRequestError(err)
+	}
+	if conv == nil || conv.GetStatus() == gmproto.ConversationStatus_DELETED {
+		return fmt.Errorf("%w: the conversation is no longer on the phone", ErrRejected)
+	}
+	resp, err := s.client.UpdateConversation(ctx, blockRequest(conv, reportSpam))
+	if err != nil {
+		return wrapRequestError(err)
+	}
+	if !resp.GetSuccess() {
+		return fmt.Errorf("%w: block not accepted", ErrRejected)
+	}
+	return nil
+}
+
+// blockRequest is what Messages for web sends to block a conversation (the shape
+// mautrix-gmessages' HandleMatrixBlockUser sends): the action, the conversation, and for a
+// chat with one person their number, which is what the phone blocks.
+func blockRequest(conv *gmproto.Conversation, reportSpam bool) *gmproto.UpdateConversationRequest {
+	action := gmproto.ConversationActionStatus_BLOCK
+	if reportSpam {
+		action = gmproto.ConversationActionStatus_BLOCK_AND_REPORT
+	}
+	var phone *string
+	if !conv.GetIsGroupChat() {
+		for _, p := range conv.GetParticipants() {
+			if number := p.GetID().GetNumber(); p.GetIsVisible() && !p.GetIsMe() && number != "" {
+				phone = &number
+				break
+			}
+		}
+	}
+	return &gmproto.UpdateConversationRequest{
+		Action:         action,
+		ConversationID: conv.GetConversationID(),
+		Action5:        &gmproto.ConversationAction5{Field2: true},
+		Data: &gmproto.UpdateConversationRequest_DeleteData{DeleteData: &gmproto.DeleteConversationData{
+			ConversationID: conv.GetConversationID(),
+			Phone:          phone,
+		}},
+	}
+}
+
 // SetTyping tells the other side you are typing. Parley only ever says "typing"; the
 // indicator times out on its own.
 func (s *Session) SetTyping(conversationID string) error {

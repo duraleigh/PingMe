@@ -153,7 +153,18 @@ class FakeConnector : Connector {
         personHandles: List<String>,
     ): ChatId = throw UnsupportedCapabilityException("not used")
 
-    override suspend fun block(chatId: ChatId) = throw UnsupportedCapabilityException("not used")
+    /** Each chat blocked, with whether it was reported as spam too. */
+    val blocked = CopyOnWriteArrayList<Pair<ChatId, Boolean>>()
+
+    override suspend fun block(chatId: ChatId) {
+        if (!capabilities.block) throw UnsupportedCapabilityException("not used")
+        blocked += chatId to false
+    }
+
+    override suspend fun blockAndReportSpam(chatId: ChatId) {
+        if (!capabilities.reportSpam) throw UnsupportedCapabilityException("no spam reports here")
+        blocked += chatId to true
+    }
 
     override suspend fun edit(
         messageId: MessageId,

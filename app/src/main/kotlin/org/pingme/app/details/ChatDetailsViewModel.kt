@@ -277,8 +277,11 @@ class ChatDetailsViewModel
                     .Jump(chatId, message.id),
             )
 
-        /** Blocks the person on the network; the chat leaves PingMe. */
-        fun block(then: () -> Unit) = act(then) { chatActions.block(chatId) }
+        /** Blocks the person on the network, reporting spam too when asked; the chat leaves PingMe. */
+        fun block(
+            reportSpam: Boolean,
+            then: () -> Unit,
+        ) = act(then) { chatActions.block(chatId, reportSpam) }
 
         /** Deletes the chat from this phone; the network keeps its copy. */
         fun delete(then: () -> Unit) = act(then) { chatActions.delete(chatId) }

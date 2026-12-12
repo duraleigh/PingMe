@@ -14,6 +14,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -27,17 +31,48 @@ import org.pingme.core.ui.components.PingMeSheet
 import org.pingme.core.ui.R as UiR
 
 /**
- * Press and hold on a row or pinned tile (UI_DESIGN.md 3.1): Pin, Mark read, Mute,
- * Archive, Low priority, Obscure, Delete. Each one says what it will do now.
+ * Press and hold on a row or pinned tile (UI_DESIGN.md 3.1): the sheet for [holding], and the
+ * plain question Block asks before anything final.
+ */
+@Composable
+internal fun ChatActionSheet(
+    holding: ChatRow?,
+    onAction: (ChatRow, ChatAction) -> Unit,
+    blocking: BlockCalls,
+    onDismiss: () -> Unit,
+) {
+    var asking by remember { mutableStateOf<ChatRow?>(null) }
+    holding?.let { row ->
+        ActionSheet(
+            row,
+            blocking.choice(row) != null,
+            { if (it == ChatAction.BLOCK) asking = row else onAction(row, it) },
+            onDismiss,
+        )
+    }
+    asking?.let { row ->
+        BlockDialog(
+            name = row.title,
+            network = row.network.displayName,
+            canReportSpam = blocking.choice(row) == BlockChoice.BLOCK_OR_REPORT,
+            onBlock = { blocking.block(row, it) },
+            onDismiss = { asking = null },
+        )
+    }
+}
+
+/**
+ * Pin, Mark read, Mute, Archive, Low priority, Obscure, Block where the network allows it,
+ * Delete. Each one says what it will do now.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ChatActionSheet(
+private fun ActionSheet(
     row: ChatRow,
+    canBlock: Boolean,
     onAction: (ChatAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val chat = row.chat
     PingMeSheet(onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Row(
@@ -60,9 +95,9 @@ internal fun ChatActionSheet(
                     )
                 }
             }
-            val items = sheetItems(row)
+            val items = sheetItems(row, canBlock)
             items.forEach { (action, icon, label) ->
-                SheetAction(icon, label, destructive = action == ChatAction.DELETE) {
+                SheetAction(icon, label, destructive = action == ChatAction.DELETE || action == ChatAction.BLOCK) {
                     onDismiss()
                     onAction(action)
                 }
@@ -87,9 +122,12 @@ private fun SheetAction(
 }
 
 /** Each action with the icon and label for what it will do to this chat now. */
-private fun sheetItems(row: ChatRow): List<Triple<ChatAction, Int, Int>> {
+private fun sheetItems(
+    row: ChatRow,
+    canBlock: Boolean,
+): List<Triple<ChatAction, Int, Int>> {
     val chat = row.chat
-    return listOf(
+    return listOfNotNull(
         Triple(
             ChatAction.PIN,
             UiR.drawable.ic_push_pin,
@@ -120,6 +158,7 @@ private fun sheetItems(row: ChatRow): List<Triple<ChatAction, Int, Int>> {
             if (chat.isObscured) UiR.drawable.ic_visibility else UiR.drawable.ic_visibility_off,
             if (chat.isObscured) R.string.action_unobscure else R.string.action_obscure,
         ),
+        Triple(ChatAction.BLOCK, UiR.drawable.ic_block, R.string.action_block).takeIf { canBlock },
         Triple(ChatAction.DELETE, UiR.drawable.ic_delete, R.string.action_delete),
     ).let { items ->
         if (!row.movesFolder) return@let items
