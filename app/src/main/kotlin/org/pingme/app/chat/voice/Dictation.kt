@@ -79,6 +79,7 @@ class Dictation(
             Diag.note(TAG, "The microphone would not open for dictation")
             return false
         }
+        recorder.claim(this)
         current.value = DictationState.Listening
         return true
     }
@@ -86,7 +87,14 @@ class Dictation(
     /** The key was let go: send the recording out and wait for the words. False when it was too short. */
     fun stop(): Boolean {
         if (current.value != DictationState.Listening) return false
+        if (!recorder.heldBy(this)) {
+            // Something else has taken the recorder since: that recording is not this one's to end.
+            Diag.note(TAG, "Dictation ended, but the recorder is no longer its own")
+            current.value = DictationState.Idle
+            return false
+        }
         val made = recorder.finish(now())
+        recorder.release(this)
         if (made == null) {
             Diag.note(TAG, "Dictation ended with nothing to send")
             current.value = DictationState.NothingHeard
@@ -116,7 +124,10 @@ class Dictation(
     /** A short press: nothing was meant; the recording is thrown away. */
     fun cancel() {
         if (current.value == DictationState.Listening) {
-            recorder.cancel()
+            if (recorder.heldBy(this)) {
+                recorder.cancel()
+                recorder.release(this)
+            }
             current.value = DictationState.Idle
         }
     }

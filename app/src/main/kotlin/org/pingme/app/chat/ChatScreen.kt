@@ -105,6 +105,11 @@ fun ChatRoute(
         viewModel.visible(true, tab)
         onPauseOrDispose { viewModel.visible(false) }
     }
+    // In view at all (a permission pop-up over it still counts): only then may it record or send a voice note.
+    androidx.lifecycle.compose.LifecycleStartEffect(chatId) {
+        viewModel.shown(true)
+        onStopOrDispose { viewModel.shown(false) }
+    }
     val uploads by viewModel.uploads.collectAsStateWithLifecycle()
     val lastScheduled by viewModel.lastScheduled.collectAsStateWithLifecycle()
     val held by viewModel.heldBack.collectAsStateWithLifecycle()

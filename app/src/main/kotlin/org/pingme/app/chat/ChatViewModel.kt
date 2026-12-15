@@ -183,6 +183,18 @@ class ChatViewModel
     ) : ViewModel() {
         private val onScreen = MutableStateFlow(false)
 
+        // True while this chat's window is showing at all, even behind a system pop-up.
+        private val windowShowing = MutableStateFlow(false)
+
+        /**
+         * The chat screen says when its window comes into view and when it goes out of it. A chat
+         * out of view neither records nor sends a voice note (owner, 2026-12-14: a chat in a
+         * second window, left behind, sent a voice note meant for the chat in front).
+         */
+        fun shown(on: Boolean) {
+            windowShowing.value = on
+        }
+
         /**
          * The words left unsent in this chat's box, as saved now (null until first read), so the
          * box gets them back (owner, 2026-11-04: leaving the chat cleared the box). Followed, not
@@ -297,6 +309,7 @@ class ChatViewModel
                 recorder,
                 Clock.System,
                 { mediaRule(AttachmentKind.VOICE) != MediaRule.NATIVE },
+                showing = { windowShowing.value },
             ) {
                 dispatch("", listOf(it.asAttachment()), forceSms = false)
             }

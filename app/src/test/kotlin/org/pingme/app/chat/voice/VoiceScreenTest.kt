@@ -5,6 +5,8 @@ import android.Manifest
 import android.app.Application
 import android.os.Looper
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
@@ -18,6 +20,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -179,6 +185,61 @@ class VoiceScreenTest {
         assertEquals(1, demo.recorder.cancelled)
         assertFalse("the release after a stop on screen is not a short hold", hasText(TOO_SHORT))
         assertFalse(voiceSent())
+    }
+
+    /**
+     * A second PingMe window, left behind this one on another chat, heard the same key: it took
+     * the recording and sent it to its own chat, and the chat in front said "Too short to send"
+     * (owner, 2026-12-14, read off the phone's diagnostic file).
+     */
+    @Test
+    fun aChatInAWindowBehindThisOneDoesNotHearTheVolumeKey() {
+        shadowOf(
+            ApplicationProvider.getApplicationContext<Application>(),
+        ).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        demo = DemoInbox(temp.root)
+        demo.controls.update { it.copy(liveActivity = false) }
+        runBlocking { demo.seed() }
+        val behind = demo.chatViewModel("mom")
+        vm = demo.chatViewModel("sam")
+        val otherWindow = OtherWindow()
+        compose.setContent {
+            PingMeTheme(Appearance(mode = ThemeMode.LIGHT)) {
+                Box {
+                    // First in, so first to hear a key: the older window.
+                    CompositionLocalProvider(LocalLifecycleOwner provides otherWindow) {
+                        ChatRoute(behind.chatId, onBack = {}, viewModel = behind)
+                    }
+                    ChatRoute(vm.chatId, onBack = {}, viewModel = vm)
+                }
+            }
+        }
+        waitFor { compose.onAllNodes(hasTestTag(MIC)).fetchSemanticsNodes().size == 2 }
+        // The other window goes behind this one: stopped, its chat still drawn.
+        otherWindow.registry.currentState = Lifecycle.State.CREATED
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
+        assertTrue(HardwareKeys.onKeyDown(KeyEvent.KEYCODE_VOLUME_UP, 0))
+        waitFor { mic != null }
+        Thread.sleep(RECORD_MS)
+        assertTrue(HardwareKeys.onKeyUp(KeyEvent.KEYCODE_VOLUME_UP))
+        waitFor { voiceSent() }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(SETTLE_MS))
+        assertFalse("the chat in front kept its recording", hasText(TOO_SHORT))
+        assertEquals("one chat started the one recorder", 1, demo.recorder.started)
+        assertEquals(MicState.Idle, behind.voice.state.value)
+        assertFalse("nothing went to the chat behind", latest("mom").id.value.contains("/pending-"))
+        assertEquals(
+            1,
+            runBlocking { demo.messages.latest(demo.account.id.chat("sam"), 3).first() }.count {
+                it.kind ==
+                    MessageKind.VOICE
+            },
+        )
+    }
+
+    private class OtherWindow : LifecycleOwner {
+        val registry = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
     }
 
     @Test

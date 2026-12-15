@@ -45,6 +45,25 @@ open class VoiceRecorder
         private var partStartedAt = 0L
         private var recordedMs = 0L
 
+        // One recorder serves every chat screen in every window, so a recording has an owner:
+        // only whoever started it may pause, finish, or throw it away (owner, 2026-12-14: a chat
+        // in a second window finished another chat's recording and sent it to its own person).
+        @Volatile
+        private var holder: Any? = null
+
+        /** [who] has just started a recording: it is theirs alone until it ends. */
+        fun claim(who: Any) {
+            holder = who
+        }
+
+        /** True while the recording now going was started by [who]. */
+        fun heldBy(who: Any): Boolean = holder === who
+
+        /** [who] is done with the recorder; nothing happens if it is no longer theirs. */
+        fun release(who: Any) {
+            if (holder === who) holder = null
+        }
+
         /**
          * Starts recording; false when the microphone could not be opened. [compact] records at a
          * lower quality so a note fits the carrier's MMS limit for longer.

@@ -11,9 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,7 +27,8 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The phone's physical keys inside a chat (owner, 2026-10-06; UI_DESIGN.md 5.6). Only a chat
- * that is on screen takes a key; anywhere else every key keeps its normal job. The activity
+ * that is on screen, in the window in front, takes a key; anywhere else every key keeps its
+ * normal job. The activity
  * hands every key-down and key-up here; the chat's composer listens.
  *
  * - **Volume up, held**: records while held and sends on release, like holding the mic. A
@@ -200,8 +205,14 @@ fun volumeHoldEnded(
     }
 
 /**
- * Listens for the keys while this composer is on screen; [dictation] null leaves volume down
- * alone, and [volumeUp] false (the switch in Settings, Voice notes) leaves volume up alone.
+ * Listens for the keys while this composer is on screen **and its window is the one in front**;
+ * [dictation] null leaves volume down alone, and [volumeUp] false (the switch in Settings,
+ * Voice notes) leaves volume up alone.
+ *
+ * The keys are heard by the whole app, and PingMe can have more than one window (a share from
+ * another app opens its own). A window left behind still has its chat drawn, so it heard the
+ * same press, took the recording, and sent it to its own chat (owner, 2026-12-14: a voice note
+ * for one person went to another). A window that is not in front hears nothing.
  */
 @Composable
 fun VoiceKeyListener(
@@ -209,6 +220,21 @@ fun VoiceKeyListener(
     dictation: Dictation?,
     onTooShort: () -> Unit,
     volumeUp: Boolean = true,
+) {
+    var inFront by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        inFront = true
+        onPauseOrDispose { inFront = false }
+    }
+    if (inFront) KeysInFront(voice, dictation, onTooShort, volumeUp)
+}
+
+@Composable
+private fun KeysInFront(
+    voice: VoiceNotes?,
+    dictation: Dictation?,
+    onTooShort: () -> Unit,
+    volumeUp: Boolean,
 ) {
     val tooShort by rememberUpdatedState(onTooShort)
     val holdsVolumeUp = voice != null && volumeUp

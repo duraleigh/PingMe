@@ -461,6 +461,14 @@ library. Intensity Subtle keeps only Pick and Land. Off disables all of it.
   key, volume down is never taken. The switch "Volume down dictates" beside the key turns
   it off at any time, independently of volume up (owner, 2026-10-07); it is on from the
   start.
+- **Only the chat in front records and sends** (owner, 2026-12-14: "a potentially
+  catastrophic mistake that can never happen again"). PingMe can have more than one window:
+  a share from another app opens its own, and the earlier one stays behind it with its chat
+  still drawn. Three rules, each enough on its own, keep a voice note from ever going to a
+  chat the owner is not looking at: a window that is not in front hears none of the keys;
+  a chat whose window is out of view refuses to start a recording and refuses to send one;
+  and a recording belongs to the chat that started it, so no other chat can send it or
+  throw it away.
 - **The phone's side key** (the razr's dedicated key) works inside an open chat as a further
   way to record (owner, 2026-10-06: "I would only ever use this key while I am in the app
   and directly in a specific chat"). One press starts a hands-free recording in that chat,

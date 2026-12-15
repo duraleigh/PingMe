@@ -5380,3 +5380,44 @@ sheet as well as in Chat details; no Blocked list inside PingMe for now.
   shows under "Spam & blocked" in the Google Messages app, and the sender's next text does
   not arrive. Undo is in Google Messages → Spam & blocked → Unblock.
 
+### 2026-12-14, evening: a voice note went to the wrong person (owner report), and the three locks
+
+The owner held volume up in one chat (a merged chat, Google Messages in front) at 7:17 PM and
+got "Too short to send"; "every time I try it". Read off the phone's diagnostic file, not
+guessed:
+
+- One press, two answers: `Held for 15567 ms`, `Recording: 15568 ms in 1 part(s),
+  joined=true, kept=true`, then 54 ms later `Held for 15522 ms` and `No recorder running at
+  the end of a stretch`. The kept recording was sent at once **to an Instagram chat with a
+  different person**; the chat in front showed the notice.
+- `dumpsys activity` showed two PingMe windows in the one process: the launcher's, and one
+  opened by a share from Google Maps at 6:14 PM (a share arrives as a new document, so it
+  gets its own window). The window left behind was stopped, with its chat still drawn.
+- Why: `HardwareKeys` is one object for the whole app and every drawn composer collected
+  its key flows; `VoiceRecorder` is a singleton. Both chats heard the key; the second
+  `start()` cancelled and restarted the recorder; on release the first chat to run
+  `finish()` (the older window's) took the recording and sent it, and the second found no
+  recorder. Nothing in the voice code had changed since 2026-11-27: the fault needed a
+  second window, which the share menu (2026-12-11) made common.
+
+Three locks, each of which alone stops a recording reaching a chat that is not in front:
+
+1. `VoiceKeyListener` listens only while its lifecycle is resumed (`LifecycleResumeEffect`);
+   a window behind hears no key, and no longer counts as a listening chat.
+2. `VoiceNotes` takes `showing` (the chat screen's started state, through
+   `ChatViewModel.shown`): out of view, `start()` is refused and `send()` does nothing,
+   leaving a hands-free recording to be sent once the chat is back. Started rather than
+   resumed, so the microphone permission pop-up does not count as out of view.
+3. The recorder has an owner (`claim`, `heldBy`, `release`): `VoiceNotes` and `Dictation`
+   finish, pause, resume, or cancel only a recording they started, and a chat whose
+   recorder was taken goes back to idle on its next tick.
+
+Tests: `VoiceScreenTest.aChatInAWindowBehindThisOneDoesNotHearTheVolumeKey` draws two chats,
+stops the first one's window, holds volume up, and expects the note in the front chat, no
+notice, one recorder start, and nothing in the chat behind; it was run against the old code
+first and failed there the way the phone did (the front chat never got its note).
+`VoiceNotesTest`: a recording can only be sent by the chat that started it; a chat that is
+not showing neither records nor sends. UI_DESIGN.md 5.6 says the rule.
+
+Not settled here: whether a share should open a second window at all, and whether anything
+else in a window left behind can act on its own (looked at next).
