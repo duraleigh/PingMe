@@ -5440,3 +5440,8 @@ Test: `ShareMenuTest.aShareArrivesAtTheOneWindow` holds the two manifest setting
 every PingMe entry point is `MainActivity`. **Not proven by any test, and only the phone can
 show it:** that Android really reuses the window. To be read off the phone after the owner's
 next share from another app: `dumpsys activity activities` lists one PingMe task.
+
+Installed on the phone at 12:25 AM on 12-15 (build ac829fa; the laptop slept twice in between).
+Read off the phone: `mLaunchMode=LAUNCH_SINGLE_TASK`. The two window cards from before the
+change are still in the recents list; the owner is asked to swipe Parley away once so only one
+is left. Waiting on the owner: a share from another app, then one PingMe task in dumpsys.
