@@ -58,10 +58,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PingMe">
 
+        <!-- One PingMe window, ever (owner, 2026-12-14). A share from another app asks for a window
+             of its own; that left the earlier window behind it with its chat still drawn, and the
+             window behind sent a voice note to the wrong person. singleTask and documentLaunchMode
+             "never" overrule the request: a share, a notification, the launcher and the side key
+             all arrive at the one window, through onNewIntent. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:documentLaunchMode="never"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <!-- The chats in Android's own share pop-up (owner, 2026-11-01). -->
             <meta-data

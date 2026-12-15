@@ -4,6 +4,8 @@ package org.pingme.app.share
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.text.SpannableString
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +35,33 @@ class ShareMenuTest {
     ) = context.packageManager
         .queryIntentActivities(Intent(action).setType(type).setPackage(context.packageName), 0)
         .map { it.activityInfo.name }
+
+    /**
+     * A share must not open a second PingMe window: one left behind sent a voice note to the
+     * wrong person (owner, 2026-12-14). The manifest overrules the new window a share asks for.
+     */
+    @Test
+    fun aShareArrivesAtTheOneWindow() {
+        val share = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(context.packageName)
+        val shared =
+            context.packageManager
+                .queryIntentActivities(share, 0)
+                .single()
+                .activityInfo
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, shared.launchMode)
+        assertEquals(ActivityInfo.DOCUMENT_LAUNCH_NEVER, shared.documentLaunchMode)
+        // Every other way in (the launcher icons, the side key's shortcut) is the same activity.
+        val all =
+            context.packageManager
+                .getPackageInfo(context.packageName, PackageManager.GET_ACTIVITIES)
+                .activities
+                .orEmpty()
+        val pingMeOwn = all.filter { it.name.startsWith("org.pingme.app.") }
+        assertTrue(pingMeOwn.isNotEmpty())
+        for (door in pingMeOwn) {
+            assertEquals(door.name, "org.pingme.app.MainActivity", door.targetActivity ?: door.name)
+        }
+    }
 
     @Test
     fun everyKindOfThingIsOfferedPingMe() {

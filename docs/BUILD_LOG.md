@@ -5425,3 +5425,18 @@ else in a window left behind can act on its own (looked at next).
 Installed on the phone at 8:13 PM (build de254a0); installing closed both windows. Waiting on
 the owner: a volume-up voice note in a chat, after a share from another app has opened a
 second window.
+
+### 2026-12-14, later: one PingMe window, ever (owner's choice)
+
+Asked whether a share should keep opening its own window, the owner chose "One window
+only". `MainActivity` is now `launchMode="singleTask"` with `documentLaunchMode="never"`
+(it was `singleTop`): the share sheet's request for a new document and a new task
+(`FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK`, read off the phone as
+`flg=0x1b080001`) is overruled by the manifest, and the share arrives at the existing window
+through `onNewIntent`, which already hands it to the picker. The launcher aliases and the
+side key's alias target the same activity, so they follow. The three locks stay.
+
+Test: `ShareMenuTest.aShareArrivesAtTheOneWindow` holds the two manifest settings and that
+every PingMe entry point is `MainActivity`. **Not proven by any test, and only the phone can
+show it:** that Android really reuses the window. To be read off the phone after the owner's
+next share from another app: `dumpsys activity activities` lists one PingMe task.

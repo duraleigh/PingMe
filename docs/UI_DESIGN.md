@@ -517,6 +517,8 @@ PingMe is in Android's share menu (owner, Gate G3) for everything that can be sh
 pictures, videos, sounds, contact cards, and files of any type at all. Whatever the other
 app hands over is read: plain or styled text, one file or several, on the share itself or
 on its clip. Anything that is not a picture, video, sound, or contact card goes as a file.
+A share opens inside the one PingMe window, never in a second one (owner, 2026-12-14: a
+window left behind by a share sent a voice note to the wrong person).
 What is shared from another app opens a picker of chats, with people from the networks that
 can start a chat once a search is typed. The latest conversation comes first, as in Google
 Messages (owner, 2026-11-01, replacing the most-used order of 2026-10-10). A merged chat stands
