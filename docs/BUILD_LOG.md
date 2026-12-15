@@ -5421,3 +5421,7 @@ not showing neither records nor sends. UI_DESIGN.md 5.6 says the rule.
 
 Not settled here: whether a share should open a second window at all, and whether anything
 else in a window left behind can act on its own (looked at next).
+
+Installed on the phone at 8:13 PM (build de254a0); installing closed both windows. Waiting on
+the owner: a volume-up voice note in a chat, after a share from another app has opened a
+second window.
