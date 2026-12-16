@@ -5445,3 +5445,7 @@ Installed on the phone at 12:25 AM on 12-15 (build ac829fa; the laptop slept twi
 Read off the phone: `mLaunchMode=LAUNCH_SINGLE_TASK`. The two window cards from before the
 change are still in the recents list; the owner is asked to swipe Parley away once so only one
 is left. Waiting on the owner: a share from another app, then one PingMe task in dumpsys.
+
+Owner, 12-16 morning: "It worked" — after swiping PingMe away once and reopening it, a
+volume-up voice note went to the chat in front. Still to be read off the phone (it was not
+reachable that morning): one PingMe task in dumpsys after a share from another app.
