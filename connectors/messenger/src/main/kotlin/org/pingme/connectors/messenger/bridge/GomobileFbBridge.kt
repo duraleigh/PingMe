@@ -16,8 +16,9 @@ class GomobileFbBridge
     constructor() : FbBridge {
         override fun newSession(
             cookiesJson: String,
+            storePath: String,
             sink: FbEventSink,
-        ): FbSession = GomobileSession(Fb.newSession(cookiesJson) { sink.onEvent(it) })
+        ): FbSession = GomobileSession(Fb.newSession(cookiesJson, storePath) { sink.onEvent(it) })
     }
 
 @Suppress("TooManyFunctions") // One function per bridge call; that is the contract.
@@ -86,6 +87,8 @@ private class GomobileSession(
     override fun acceptRequest(thread: String) = session.acceptRequest(thread)
 
     override fun deleteThread(thread: String) = session.deleteThread(thread)
+
+    override fun block(userId: String) = session.block(userId)
 
     override fun download(
         url: String,

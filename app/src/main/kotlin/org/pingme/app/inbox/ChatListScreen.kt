@@ -62,6 +62,7 @@ fun ChatListRoute(
         onAction = viewModel::perform,
         onRespond = viewModel::respond,
         modifier = modifier,
+        blocking = BlockCalls(viewModel::blockChoice, viewModel::block),
         snackbar = snackbar,
     )
 }
@@ -77,7 +78,8 @@ fun ShowMessages(
         messages.collect { message ->
             launch {
                 val text =
-                    message.chatTitle?.let { resources.getString(message.text, it) }
+                    message.plain
+                        ?: message.chatTitle?.let { resources.getString(message.text, it) }
                         ?: resources.getString(message.text)
                 val result =
                     snackbar.showSnackbar(
@@ -104,6 +106,7 @@ fun ChatListScreen(
     onRespond: (ChatRow, RequestResponse) -> Unit,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    blocking: BlockCalls = BlockCalls(),
 ) {
     var holding by remember { mutableStateOf<ChatRow?>(null) }
     val (title, empty) = labels(route)
@@ -140,7 +143,7 @@ fun ChatListScreen(
             }
         }
     }
-    holding?.let { row -> ChatActionSheet(row, { onAction(row, it) }, { holding = null }) }
+    ChatActionSheet(holding, onAction, blocking) { holding = null }
 }
 
 /** Accept, Decline, Block under each request (UI_DESIGN.md 6.4). */

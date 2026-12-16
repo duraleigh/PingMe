@@ -140,7 +140,7 @@ private fun Bars(
     }
 }
 
-// The note's words under it, written out on the phone (UI_DESIGN.md 5.6).
+// The note's words under it, written out by Groq and kept on the phone (UI_DESIGN.md 5.6).
 @Composable
 private fun TranscriptLine(
     transcripts: Transcripts,
@@ -152,8 +152,9 @@ private fun TranscriptLine(
         when (val t = transcript) {
             is Transcript.Text -> t.text to false
             Transcript.Working -> stringResource(R.string.voice_transcribing) to true
-            Transcript.Unavailable -> stringResource(R.string.voice_transcript_unavailable) to true
+            Transcript.NoKey -> stringResource(R.string.voice_transcript_no_key) to true
             Transcript.Failed -> stringResource(R.string.voice_transcript_failed) to true
+            Transcript.Trouble -> stringResource(R.string.voice_transcript_trouble) to true
         }
     Text(
         text,

@@ -64,7 +64,7 @@ private class GomobileSession(
         cursorJson: String,
     ): String = session.fetchMessages(conversationId, count.toLong(), cursorJson)
 
-    override fun sendMessage(requestJson: String) = session.sendMessage(requestJson)
+    override fun sendMessage(requestJson: String): String = session.sendMessage(requestJson)
 
     override fun uploadMedia(
         path: String,
@@ -98,6 +98,11 @@ private class GomobileSession(
     ) = session.markRead(conversationId, messageId)
 
     override fun setTyping(conversationId: String) = session.setTyping(conversationId)
+
+    override fun block(
+        conversationId: String,
+        reportSpam: Boolean,
+    ) = session.block(conversationId, reportSpam)
 
     override fun getOrCreateConversation(
         numbersJson: String,

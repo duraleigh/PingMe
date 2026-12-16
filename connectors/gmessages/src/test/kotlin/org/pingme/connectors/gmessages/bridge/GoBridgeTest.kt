@@ -47,6 +47,31 @@ class GoBridgeTest {
     }
 
     @Test
+    fun aMessageYouSentIsFromYouEvenWhenItsSenderCarriesYourContactsName() {
+        // The phone names your own sender entry by the contact holding your number, without
+        // marking it as you (owner, 2026-11-09: one entry in 73 chats).
+        bridge.conversationPage(fixture.conversationsJson).conversations.forEach(bridge::chat)
+        val sent =
+            bridge.messagePage(fixture.messagesJson("12")).messages[0].copy(
+                participantId = "2",
+                sender = GmParticipant(id = "2", number = "+15555550100", fullName = "Some Contact", isMe = false),
+            )
+        assertEquals("You", bridge.message(sent).sender?.displayName)
+    }
+
+    @Test
+    fun anEntryWithYourOwnNumberIsYouWhateverItsId() {
+        // Your number listed as an ordinary person under another id (owner, 2026-11-09).
+        bridge.conversationPage(fixture.conversationsJson).conversations.forEach(bridge::chat)
+        val sent =
+            bridge.messagePage(fixture.messagesJson("12")).messages[0].copy(
+                participantId = "88",
+                sender = GmParticipant(id = "88", number = "+15555550100", fullName = "Some Contact", isMe = false),
+            )
+        assertEquals("You", bridge.message(sent).sender?.displayName)
+    }
+
+    @Test
     fun messagesKeepTextMediaReactionsAndStatus() {
         bridge.conversationPage(fixture.conversationsJson).conversations.forEach(bridge::chat)
         val page = bridge.messagePage(fixture.messagesJson("12"))
@@ -114,6 +139,32 @@ class GoBridgeTest {
         // Groups never fold, and nor do chats with different numbers.
         val group = page.conversations.first { it.id == "34" }
         assertEquals(account.chat("34"), bridge.chat(group).id)
+    }
+
+    @Test
+    fun aConversationThePhoneGivesWithoutAnIdNeverTakesASend() {
+        // Owner, 2026-12-01: "Not sent: send request needs conversationId and tmpId". The phone
+        // listed a conversation with no id; folded with the person's real one and newer, it
+        // became where sends to that person went.
+        val page = bridge.conversationPage(fixture.conversationsJson)
+        val real = page.conversations.first { it.id == "12" }
+        val nameless = real.copy(id = "", lastMessageAt = real.lastMessageAt + 1_000_000)
+        bridge.chat(real)
+        assertEquals(emptyList<ConnectorEvent>(), bridge.translate(GmEvent.Conversation(nameless)))
+        assertEquals("12", bridge.liveConversation("12"))
+        // Even recorded directly, it joins no one's conversations.
+        bridge.chat(nameless)
+        assertEquals(setOf("12"), bridge.group("12"))
+        assertEquals("12", bridge.liveConversation("12"))
+        assertEquals(emptyList<String>(), bridge.aliases())
+        // A message that names no conversation belongs to no chat.
+        val stray =
+            bridge
+                .messagePage(fixture.messagesJson("12"))
+                .messages[2]
+                .copy(id = "9002", conversationId = "", timestamp = nameless.lastMessageAt + 1_000_000)
+        assertEquals(emptyList<ConnectorEvent>(), bridge.translate(GmEvent.Message(stray, isOld = false)))
+        assertEquals("12", bridge.liveConversation("12"))
     }
 
     @Test
