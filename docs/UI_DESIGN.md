@@ -566,6 +566,22 @@ In Chat details > Notifications:
 - Per-network defaults live under Settings > Notifications, so all WhatsApp chats can
   share a sound while a few individual chats override it.
 
+**The sound follows the person (owner, 2026-12-23).** A sound or vibration set on a
+one-to-one chat belongs to that person, and plays whenever they write: in their own chat
+and in every group they are in. In a group of three, each of the two others sounds like
+themselves; nobody has to pick one sound for the group.
+
+- In a group, the sender's own sound beats the group's own sound. The group's sound is
+  for members who have none of their own.
+- A sender with no sound of their own notifies as the group always did (the group's
+  sound, else the folder's, the account's, the default).
+- The sender's own chat is found on the same account: by who they are, else by the same
+  phone number (a network may name one person twice). A sound set on a merged chat
+  follows the person on every network in it.
+- Nothing else changes: a muted or low-priority group stays silent whoever writes, a
+  keyword alert still comes first, and the notification is still the group's (its name,
+  its screen, its replies).
+
 ### 6.2 Conversation notifications
 
 Every chat is registered as an Android conversation with a person and a shortcut, so

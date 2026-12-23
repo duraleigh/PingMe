@@ -5449,3 +5449,29 @@ is left. Waiting on the owner: a share from another app, then one PingMe task in
 Owner, 12-16 morning: "It worked" — after swiping PingMe away once and reopening it, a
 volume-up voice note went to the chat in front. Still to be read off the phone (it was not
 reachable that morning): one PingMe task in dumpsys after a share from another app.
+
+### 2026-12-23: a sound follows its person into groups (owner request)
+
+The owner: people with their own notification sound play it in their one-to-one chat, but
+in a group they play the default, and giving the group a sound means picking one person's
+for everybody. He wants "the sounds to follow the sender". Asked which wins when a group
+has its own sound too, he chose the person's.
+
+`NotificationRouter.decide` takes the sender's own chat's settings (`sender`), and in a
+group puts them after a keyword rule and before the group's own channel. The router finds
+that chat with `ChatRepository.directWith` (new DAO query: the one-to-one chats listing the
+sender, or anyone on the same account with the same phone number), steps up to its merged
+chat when it has one, and uses that chat's channel, so the sound and its channel are the
+ones the owner already made. The notification itself stays the group's (shortcut, title,
+reply). No new setting, no schema change. UI_DESIGN.md 6.1 says so.
+
+Tests: `NotificationDecisionTest.inAGroupTheSendersOwnSoundComesBeforeTheGroups`, and in
+`NotificationRouterTest`: `inAGroupEachPersonSoundsLikeTheirOwnChat`,
+`someoneWithNoSoundOfTheirOwnSoundsLikeTheGroup`, `aMutedGroupStaysSilentWhoeverWrites`,
+`aSoundSetOnAMergedChatFollowsThePersonIntoAGroup`, `aPersonNamedTwiceIsFoundByTheirNumber`.
+
+**Not read off the phone** (wireless debugging is off, so this build goes out as a release
+the owner downloads): whether Google Messages gives a person the same participant id in a
+group as in their own chat. If it does not, the phone-number match covers it for anyone
+whose number arrives in full; a text group is the first thing for the owner to try.
+

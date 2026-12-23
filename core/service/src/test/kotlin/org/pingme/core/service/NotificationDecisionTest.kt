@@ -8,6 +8,7 @@ import org.junit.Test
 import org.pingme.core.connector.ChatSnapshot
 import org.pingme.core.model.ChatFolder
 import org.pingme.core.model.ChatId
+import org.pingme.core.model.ChatKind
 import org.pingme.core.model.ChatOverrides
 import org.pingme.core.model.KeywordRule
 import org.pingme.core.model.KeywordRuleId
@@ -86,6 +87,31 @@ class NotificationDecisionTest : ServiceTest() {
         )
     }
 
+    // The owner, 2026-12-23: in a group the person's own sound beats the group's.
+    @Test
+    fun inAGroupTheSendersOwnSoundComesBeforeTheGroups() {
+        val incoming = messageSnapshot("m", body = "lunch tomorrow?").message
+        val rule = KeywordRule(KeywordRuleId("k1"), "lunch", true, false, KeywordScope.All, "keyword_k1", false)
+        val group = chat().copy(kind = ChatKind.GROUP)
+        val groups = ChatOverrides(group.id, soundUri = "content://sound/1", channelVersion = 2)
+        val senders = ChatOverrides(ChatId("acc/own"), soundUri = "content://sound/2", channelVersion = 5)
+        assertEquals("chat_acc/own_5", decide(incoming, chat = group, overrides = groups, sender = senders).channel())
+        // Nothing set on their own chat: the group's sound, as before.
+        val plain = ChatOverrides(ChatId("acc/own"))
+        assertEquals(
+            "chat_${group.id.value}_2",
+            decide(incoming, chat = group, overrides = groups, sender = plain).channel(),
+        )
+        // A one-to-one chat never borrows another chat's sound.
+        assertEquals("chat_${chat().id.value}_2", decide(incoming, overrides = groups, sender = senders).channel())
+        // A keyword still comes first, and a muted group stays silent whoever writes.
+        assertEquals(
+            "keyword_k1_0",
+            decide(incoming, chat = group, keywords = listOf(rule), sender = senders).channel(),
+        )
+        assertEquals(NotificationDecision.Drop, decide(incoming, chat = group.copy(isMuted = true), sender = senders))
+    }
+
     @Test
     fun keywordsMatchWholeWordsAndTheirScope() {
         val rule =
@@ -114,7 +140,18 @@ class NotificationDecisionTest : ServiceTest() {
         overrides: ChatOverrides? = null,
         account: org.pingme.core.model.Account? = null,
         visible: ChatId? = null,
-    ) = NotificationRouter.decide(chat, message, now, keywords, NotificationSettings(), overrides, account, visible)
+        sender: ChatOverrides? = null,
+    ) = NotificationRouter.decide(
+        chat,
+        message,
+        now,
+        keywords,
+        NotificationSettings(),
+        overrides,
+        account,
+        visible,
+        sender,
+    )
 
     private fun NotificationDecision.channel() = (this as NotificationDecision.Notify).channelId
 }

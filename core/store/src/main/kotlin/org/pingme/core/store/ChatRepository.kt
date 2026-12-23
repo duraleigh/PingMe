@@ -13,6 +13,7 @@ import org.pingme.core.model.Chat
 import org.pingme.core.model.ChatFolder
 import org.pingme.core.model.ChatId
 import org.pingme.core.model.NetworkId
+import org.pingme.core.model.PersonId
 import org.pingme.core.model.Space
 import org.pingme.core.model.SpaceId
 import org.pingme.core.store.db.ChatTombstoneEntity
@@ -74,6 +75,9 @@ class ChatRepository
         fun chat(id: ChatId): Flow<Chat?> = dao.observe(id.value).map { it?.toModel() }
 
         suspend fun get(id: ChatId): Chat? = dao.get(id.value)?.toModel()
+
+        /** The one-to-one chats with this person on their own account (UI_DESIGN.md 6.1). */
+        suspend fun directWith(person: PersonId): List<Chat> = dao.directWith(person.value).map { it.toModel() }
 
         /** Pinned chats in grid order. */
         suspend fun pinned(): List<Chat> = dao.pinned().map { it.toModel() }

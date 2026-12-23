@@ -240,6 +240,20 @@ interface ChatDao {
     @Query("SELECT c.* FROM chats c JOIN chat_participants cp ON cp.chatId = c.id WHERE cp.personId = :personId")
     suspend fun withParticipant(personId: String): List<ChatWithParticipants>
 
+    /**
+     * The one-to-one chats with one person, newest activity first: by who they are, or by
+     * the same phone number on the same account (a network may name one person twice).
+     */
+    @Transaction
+    @Query(
+        "SELECT DISTINCT c.* FROM chats c JOIN chat_participants cp ON cp.chatId = c.id " +
+            "WHERE c.kind = 'DIRECT' AND (cp.personId = :personId OR cp.personId IN (" +
+            "SELECT o.id FROM persons o JOIN persons s ON s.id = :personId " +
+            "WHERE o.accountId = s.accountId AND o.phoneNumber IS NOT NULL AND o.phoneNumber = s.phoneNumber)) " +
+            "ORDER BY c.lastActivityAt DESC",
+    )
+    suspend fun directWith(personId: String): List<ChatWithParticipants>
+
     /** An account's chats carrying one of these titles (a bare number, before a name was known). */
     @Transaction
     @Query("SELECT * FROM chats WHERE accountId = :accountId AND title IN (:titles)")
