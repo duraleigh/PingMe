@@ -5478,7 +5478,8 @@ whose number arrives in full; a text group is the first thing for the owner to t
 Checks on fbb56da: ktlint and detekt clean, 754 unit tests with 0 failed, lint "No issues
 found". Before the fix, three of the new router tests failed the way the report reads (the
 group's sound or the default instead of the person's). CI build green. Published for the
-owner to download, as release `parley-2026-12-23` (the push run's signed APK, 377 MB; the
-tag does not start with `v`, so no second build runs). Not yet installed; waiting on the
+owner to download, as release `parley-2026-12-23` (the push run's signed APK, 377 MB).
+Creating the tag started a push build of its own, although the tag does not start with
+`v`; that run was cancelled, and the release job only runs for `v*` tags. Not yet installed; waiting on the
 owner: install it, then a message from someone with their own sound in a text group and in
 a WhatsApp group.
