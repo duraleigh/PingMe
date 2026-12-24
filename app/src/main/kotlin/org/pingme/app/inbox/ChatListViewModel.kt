@@ -143,6 +143,13 @@ class ChatListViewModel
             action: ChatAction,
         ) = rowActions.perform(row, action)
 
+        fun blockChoice(row: ChatRow) = rowActions.blockChoice(row)
+
+        fun block(
+            row: ChatRow,
+            reportSpam: Boolean,
+        ) = rowActions.block(row, reportSpam)
+
         /** Accept, Decline, or Block a message request (UI_DESIGN.md 6.4). */
         fun respond(
             row: ChatRow,

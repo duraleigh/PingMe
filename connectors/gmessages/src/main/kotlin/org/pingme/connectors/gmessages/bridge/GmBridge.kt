@@ -70,8 +70,11 @@ interface GmSession {
         cursorJson: String,
     ): String
 
-    /** Takes a [GmSendRequest]; the message comes back as an event with the same tmpId. */
-    fun sendMessage(requestJson: String)
+    /**
+     * Takes a [GmSendRequest]; the message comes back as an event with the same tmpId.
+     * Returns, for the diary, how the phone was asked to send it.
+     */
+    fun sendMessage(requestJson: String): String
 
     /** Returns the [GmMedia] to put in a send request. */
     fun uploadMedia(
@@ -107,6 +110,15 @@ interface GmSession {
     )
 
     fun setTyping(conversationId: String)
+
+    /**
+     * Blocks the conversation on the phone itself, as Block does in Google Messages;
+     * [reportSpam] also reports it to Google ("Block & report spam").
+     */
+    fun block(
+        conversationId: String,
+        reportSpam: Boolean,
+    )
 
     /** [numbersJson] is a JSON array of phone numbers; returns a [GmConversation]. */
     fun getOrCreateConversation(

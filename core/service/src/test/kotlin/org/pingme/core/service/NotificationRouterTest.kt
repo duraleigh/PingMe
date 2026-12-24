@@ -11,12 +11,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.pingme.core.connector.ConnectorEvent
 import org.pingme.core.connector.chat
+import org.pingme.core.connector.person
 import org.pingme.core.model.ChatId
+import org.pingme.core.model.ChatKind
 import org.pingme.core.model.KeywordRule
 import org.pingme.core.model.KeywordRuleId
 import org.pingme.core.model.KeywordScope
 import org.pingme.core.model.MessageKind
 import org.pingme.core.model.NotificationMode
+import org.pingme.core.model.Person
 import org.pingme.core.service.notify.MessageNotifications
 import org.pingme.core.service.notify.NotificationTaps
 import org.robolectric.Shadows.shadowOf
@@ -139,6 +142,102 @@ class NotificationRouterTest : ServiceTest() {
                 ).let { it.copy(message = it.message.copy(kind = MessageKind.IMAGE)) }
             arrive(ConnectorEvent.NewMessage(accountId, picture))
             assertEquals("sent a picture", textOf(posted().single()))
+        }
+
+    private val sounds get() =
+        org.pingme.core.store
+            .ChatOverridesRepository(db)
+
+    private fun jo() = Person(accountId.person("jo"), accountId, "Jo Park", null, "jo", null, null)
+
+    private fun group(vararg people: Person) =
+        chatSnapshot("g1", title = "Trio").copy(kind = ChatKind.GROUP, participants = people.toList())
+
+    private fun inTheGroup(
+        who: Person,
+        remote: String,
+    ) = messageSnapshot(remote, chatRemote = "g1").let {
+        ConnectorEvent.NewMessage(accountId, it.copy(message = it.message.copy(senderId = who.id), sender = who))
+    }
+
+    private fun soundOf(notification: android.app.Notification) =
+        manager.getNotificationChannel(notification.channelId).sound?.toString()
+
+    // The owner, 2026-12-23: a sound follows its person into every group; nobody picks one sound for the group.
+    @Test
+    fun inAGroupEachPersonSoundsLikeTheirOwnChat() =
+        runBlocking {
+            seed()
+            applier.applyChats(
+                listOf(chatSnapshot("c2", title = "Jo Park").copy(participants = listOf(jo())), group(sam(), jo())),
+            )
+            sounds.setNotification(chatId, "content://sound/sam", null)
+            sounds.setNotification(accountId.chat("c2"), "content://sound/jo", null)
+            sounds.setNotification(accountId.chat("g1"), "content://sound/group", null)
+            arrive(inTheGroup(sam(), "m1"))
+            assertEquals("content://sound/sam", soundOf(posted().single()))
+            // It is still the group's notification: it opens the group, not the sender's own chat.
+            assertEquals(accountId.chat("g1").value, posted().single().shortcutId)
+            manager.cancelAll()
+            arrive(inTheGroup(jo(), "m2"))
+            assertEquals("content://sound/jo", soundOf(posted().single()))
+            assertEquals(accountId.chat("g1").value, posted().single().shortcutId)
+        }
+
+    @Test
+    fun someoneWithNoSoundOfTheirOwnSoundsLikeTheGroup() =
+        runBlocking {
+            seed()
+            applier.applyChats(
+                listOf(chatSnapshot("c2", title = "Jo Park").copy(participants = listOf(jo())), group(sam(), jo())),
+            )
+            sounds.setNotification(chatId, "content://sound/sam", null)
+            arrive(inTheGroup(jo(), "m1"))
+            assertEquals(NotificationRouter.DEFAULT_CHANNEL, posted().single().channelId)
+            manager.cancelAll()
+            sounds.setNotification(accountId.chat("g1"), "content://sound/group", null)
+            arrive(inTheGroup(jo(), "m2"))
+            assertEquals("content://sound/group", soundOf(posted().single()))
+        }
+
+    @Test
+    fun aMutedGroupStaysSilentWhoeverWrites() =
+        runBlocking {
+            seed()
+            applier.applyChats(listOf(group(sam(), jo())))
+            sounds.setNotification(chatId, "content://sound/sam", null)
+            chats.update(accountId.chat("g1")) { it.copy(isMuted = true) }
+            arrive(inTheGroup(sam(), "m1"))
+            assertTrue("a muted group does not notify", posted().isEmpty())
+        }
+
+    @Test
+    fun aSoundSetOnAMergedChatFollowsThePersonIntoAGroup() =
+        runBlocking {
+            seed()
+            applier.applyChats(listOf(chatSnapshot("merged", title = "Sam Ortiz"), group(sam(), jo())))
+            chats.update(chatId) { it.copy(mergedInto = accountId.chat("merged")) }
+            sounds.setNotification(accountId.chat("merged"), "content://sound/merged", null)
+            arrive(inTheGroup(sam(), "m1"))
+            assertEquals("content://sound/merged", soundOf(posted().single()))
+        }
+
+    // A network may name one person twice (once in their own chat, once in a group): the number ties them.
+    @Test
+    fun aPersonNamedTwiceIsFoundByTheirNumber() =
+        runBlocking {
+            seed()
+            val alone = Person(accountId.person("p-alone"), accountId, "Ana Ruiz", "+15550100", "ana", null, null)
+            val inGroup = alone.copy(id = accountId.person("p-group"))
+            applier.applyChats(
+                listOf(
+                    chatSnapshot("c3", title = "Ana Ruiz").copy(participants = listOf(alone)),
+                    group(sam(), inGroup),
+                ),
+            )
+            sounds.setNotification(accountId.chat("c3"), "content://sound/ana", null)
+            arrive(inTheGroup(inGroup, "m1"))
+            assertEquals("content://sound/ana", soundOf(posted().single()))
         }
 
     @Test

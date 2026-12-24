@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The chats in Android's own share pop-up (owner, 2026-11-01); see ShareShortcuts. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="org.pingme.app.MainActivity">
+        <!-- Every type, like the share menu itself (owner, 2026-12-11). -->
+        <data android:mimeType="*/*" />
+        <category android:name="org.pingme.category.SHARE" />
+    </share-target>
+</shortcuts>

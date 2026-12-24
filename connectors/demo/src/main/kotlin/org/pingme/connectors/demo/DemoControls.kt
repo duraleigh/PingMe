@@ -57,6 +57,7 @@ class DemoControls {
                 startConversation = true,
                 createGroup = true,
                 block = true,
+                reportSpam = true,
                 multiAccount = true,
                 calls = CallRule(CallMethod.CONTACT_APP_CALL, CallMethod.CONTACT_APP_CALL),
             )

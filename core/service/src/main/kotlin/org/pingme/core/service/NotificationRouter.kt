@@ -9,9 +9,11 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import org.pingme.core.connector.ConnectorEvent
+import org.pingme.core.connector.accountId
 import org.pingme.core.model.Account
 import org.pingme.core.model.Chat
 import org.pingme.core.model.ChatId
+import org.pingme.core.model.ChatKind
 import org.pingme.core.model.ChatOverrides
 import org.pingme.core.model.KeywordRule
 import org.pingme.core.model.KeywordScope
@@ -48,8 +50,9 @@ sealed interface NotificationDecision {
 
 /**
  * Decides whether and how a new message notifies (BUILD_PLAN.md P4.1). Precedence: a
- * matching keyword rule > the chat's own channel > the Instagram folder's > the account's >
- * default. Dropped: your own messages, a message already in the store (a reaction or a
+ * matching keyword rule > in a group, the sender's own channel (the sound follows the
+ * person; owner, 2026-12-23) > the chat's own channel > the Instagram folder's > the
+ * account's > default. Dropped: your own messages, a message already in the store (a reaction or a
  * status change re-sends the message; owner, Gate G2), the chat on screen, muted and low
  * priority chats unless a keyword overrides, and accounts or folders set to Off. Obscured
  * chats show "New message" only (UI_DESIGN.md 10.10).
@@ -99,9 +102,10 @@ class NotificationRouter
             }
             if (event !is ConnectorEvent.NewMessage || !fresh) return
             val message = event.message.message
-            val chat = chats.get(message.chatId) ?: return
-            val account = accounts.get(chat.accountId)
+            val chat = shownAs(message.chatId) ?: return
+            val account = accounts.get(message.chatId.accountId)
             val app = settings.app.first().notifications
+            val own = senderSound(chat, message)
             val decision =
                 decide(
                     chat,
@@ -112,12 +116,13 @@ class NotificationRouter
                     overrides.get(chat.id),
                     account,
                     presence.visible,
+                    own?.second,
                 )
             if (decision !is NotificationDecision.Notify) return
             // A one-time code gets a Copy code button; with auto-copy on it is copied at once (UI_DESIGN.md 10.6).
             val code = if (chat.isObscured) null else OneTimeCodes.find(message.body)
             if (code != null && app.autoCopyCodes) OneTimeCodes.copy(context, code)
-            val channel = channelFor(decision, chat, account, app)
+            val channel = channelFor(decision, soundOwner(decision, chat, own), account, app)
             // PingMe open on another screen: the sound, and nothing in the shade (owner, Gate G3).
             if (presence.appVisible) {
                 if (!decision.silent) sounds.play(channel)
@@ -126,6 +131,39 @@ class NotificationRouter
             if (!allowed()) return
             val sender = event.message.sender ?: contacts.person(message.senderId)
             shown.post(decision.copy(channelId = channel), chat, message, sender, code)
+        }
+
+        // A member of a merged chat notifies as the merged chat: its settings, its name, its screen.
+        private suspend fun shownAs(chatId: ChatId): Chat? {
+            val stored = chats.get(chatId) ?: return null
+            return stored.mergedInto?.let { chats.get(it) } ?: stored
+        }
+
+        /**
+         * In a group, the sender's own one-to-one chat (its merged chat, when it has one) and
+         * the sound set there, when one is set: the sound follows the person (UI_DESIGN.md 6.1).
+         */
+        private suspend fun senderSound(
+            chat: Chat,
+            message: Message,
+        ): Pair<Chat, ChatOverrides>? {
+            if (chat.kind != ChatKind.GROUP || message.isOutgoing) return null
+            return chats
+                .directWith(message.senderId)
+                .mapNotNull { own -> own.mergedInto?.let { chats.get(it) } ?: own }
+                .distinctBy { it.id }
+                .map { it to overrides.get(it.id) }
+                .firstOrNull { (_, sound) -> sound.isCustomNotification }
+        }
+
+        // The sender's own channel carries their chat's name and sound, not the group's.
+        private fun soundOwner(
+            decision: NotificationDecision.Notify,
+            chat: Chat,
+            own: Pair<Chat, ChatOverrides>?,
+        ): Chat {
+            val (theirs, sound) = own ?: return chat
+            return if (decision.channelId == "$CHAT${theirs.id.value}_${sound.channelVersion}") theirs else chat
         }
 
         /** Takes this chat's notifications down: it was opened, read, or replied to. */
@@ -145,7 +183,7 @@ class NotificationRouter
         /** A scheduled message went out well after its time (UI_DESIGN.md 10.13): say so. */
         suspend fun sentLate(message: Message) {
             if (!allowed()) return
-            val chat = chats.get(message.chatId) ?: return
+            val chat = shownAs(message.chatId) ?: return
             val channel = channels.ensure(NotificationChannels.DEFAULT, context.getString(R.string.channel_messages))
             shown.postLate(channel, chat, message)
         }
@@ -234,6 +272,8 @@ class NotificationRouter
                 overrides: ChatOverrides? = null,
                 account: Account? = null,
                 visible: ChatId? = null,
+                /** In a group: what the sender's own one-to-one chat is set to (UI_DESIGN.md 6.1). */
+                sender: ChatOverrides? = null,
             ): NotificationDecision {
                 if (message.isOutgoing || visible == chat.id) return NotificationDecision.Drop
                 val keyword = keywords.firstOrNull { it.matches(message.body, chat) }
@@ -249,6 +289,10 @@ class NotificationRouter
 
                     keyword != null -> {
                         keywordChannel(keyword, settings)
+                    }
+
+                    sender?.isCustomNotification == true && chat.kind == ChatKind.GROUP -> {
+                        NotificationDecision.Notify("$CHAT${sender.chatId.value}_${sender.channelVersion}")
                     }
 
                     overrides?.isCustomNotification == true -> {

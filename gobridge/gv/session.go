@@ -197,7 +197,7 @@ func (s *Session) loadContacts(ctx context.Context) {
 }
 
 func (s *Session) loadInbox(ctx context.Context) error {
-	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "")
+	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "", "")
 	if err != nil {
 		return err
 	}
@@ -284,7 +284,7 @@ func (s *Session) refreshLoop(ctx context.Context) {
 
 // refresh reads the thread list and reports what is new since last time.
 func (s *Session) refresh(ctx context.Context) error {
-	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "")
+	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "", "")
 	if err != nil {
 		return err
 	}
@@ -332,7 +332,7 @@ func (s *Session) Close() { s.Disconnect() }
 func (s *Session) Threads() (string, error) {
 	ctx, cancel := s.ctx()
 	defer cancel()
-	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "")
+	resp, err := s.client.ListThreads(ctx, gvproto.ThreadFolder_ALL_THREADS, "", "")
 	if err != nil {
 		return "", wrap(err)
 	}
@@ -483,7 +483,7 @@ func (s *Session) DeleteThread(threadID string) error {
 func (s *Session) Download(mediaID, destPath string) (string, error) {
 	ctx, cancel := context.WithTimeout(s.log.WithContext(context.Background()), 5*time.Minute)
 	defer cancel()
-	data, mime, err := s.client.DownloadAttachment(ctx, mediaID)
+	data, mime, err := s.client.DownloadAttachment(ctx, mediaID, gvproto.Attachment_UNKNOWN_TYPE)
 	if err != nil {
 		return "", wrap(err)
 	}

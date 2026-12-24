@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.pingme.core.connector.Diag
 import kotlin.time.Clock
 
 /** Where the composer's microphone is (UI_DESIGN.md 5.6). */
@@ -40,6 +41,12 @@ class VoiceNotes(
     private val clock: Clock,
     /** True where voice notes go as MMS, so they record at a lower quality to fit the carrier's limit. */
     private val compact: () -> Boolean,
+    /**
+     * True while this chat's window is showing. A chat that is not showing can neither start a
+     * recording nor send one, whatever asks it to (owner, 2026-12-14: a chat in a window left
+     * behind sent a voice note meant for the chat in front).
+     */
+    private val showing: () -> Boolean = { true },
     private val onRecorded: (Recording) -> Unit,
 ) {
     private val mic = MutableStateFlow<MicState>(MicState.Idle)
@@ -66,8 +73,13 @@ class VoiceNotes(
 
     /** Starts recording, held or already locked (the "Voice reply" action); false if the mic would not open. */
     fun start(locked: Boolean = false): Boolean {
-        if (mic.value is MicState.Recording) return true
+        if (!showing()) {
+            Diag.note(TAG, "A chat that is not showing was asked to record: refused")
+            return false
+        }
+        if (mine()) return true
         if (!recorder.start(now(), compact())) return false
+        recorder.claim(this)
         before = 0
         mic.value = MicState.Recording(locked = locked)
         tick()
@@ -78,6 +90,7 @@ class VoiceNotes(
     fun pause() {
         val state = mic.value as? MicState.Recording ?: return
         if (!state.locked || state.paused) return
+        if (!mine()) return stopTicking()
         stopTicker()
         val at = now()
         val soFar = recorder.pause(at)
@@ -89,6 +102,7 @@ class VoiceNotes(
     fun resume() {
         val state = mic.value as? MicState.Recording ?: return
         if (!state.paused) return
+        if (!mine()) return stopTicking()
         if (!recorder.resume(now())) return
         mic.value = state.copy(paused = false, soFar = null)
         tick()
@@ -100,6 +114,12 @@ class VoiceNotes(
             scope.launch {
                 while (isActive) {
                     delay(SAMPLE_MS)
+                    // Another chat has taken the recorder: this one's recording is over.
+                    if (!recorder.heldBy(this@VoiceNotes)) {
+                        ticker = null
+                        mic.value = MicState.Idle
+                        return@launch
+                    }
                     mic.update { state ->
                         if (state !is MicState.Recording || state.paused) return@update state
                         state.copy(
@@ -116,8 +136,19 @@ class VoiceNotes(
     /** Sends what was recorded; false when it was too short to keep. */
     fun send(): Boolean {
         if (mic.value !is MicState.Recording) return false
+        if (!recorder.heldBy(this)) {
+            Diag.note(TAG, "Asked to send a recording another chat holds: nothing sent")
+            stopTicking()
+            return false
+        }
+        if (!showing()) {
+            // Still recording, and still this chat's: it can be sent once the chat is back in front.
+            Diag.note(TAG, "A chat that is not showing was asked to send its recording: refused")
+            return true
+        }
         stopTicking()
         val made = recorder.finish(now())
+        recorder.release(this)
         made?.let(onRecorded)
         return made != null
     }
@@ -125,8 +156,14 @@ class VoiceNotes(
     fun cancel() {
         if (mic.value !is MicState.Recording) return
         stopTicking()
+        // Another chat's recording is not this one's to throw away.
+        if (!recorder.heldBy(this)) return
         recorder.cancel()
+        recorder.release(this)
     }
+
+    // Recording, and the recorder has not been taken by another chat since.
+    private fun mine() = mic.value is MicState.Recording && recorder.heldBy(this)
 
     private fun stopTicking() {
         stopTicker()
@@ -142,6 +179,7 @@ class VoiceNotes(
 
     companion object {
         const val SAMPLE_MS = 100L
+        private const val TAG = "PingMeRecorder"
 
         /** How many bars the live waveform keeps. */
         const val LIVE_BARS = 40

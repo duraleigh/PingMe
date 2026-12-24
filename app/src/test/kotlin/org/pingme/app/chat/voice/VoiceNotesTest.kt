@@ -48,6 +48,51 @@ class VoiceNotesTest {
         assertEquals(MicState.Idle, notes.state.value)
     }
 
+    /**
+     * One recorder serves every chat. A second chat that starts recording takes it; the first
+     * can then neither send nor throw away what the second is recording (owner, 2026-12-14: a
+     * voice note for one person was sent to another by a chat in a window left behind).
+     */
+    @Test
+    fun aRecordingCanOnlyBeSentByTheChatThatStartedIt() {
+        val elsewhere = mutableListOf<Recording>()
+        val other = VoiceNotes(TestScope(StandardTestDispatcher()), recorder, clock, { mms }) { elsewhere += it }
+        assertTrue(other.start())
+        assertTrue(notes.start())
+        now += 3.seconds
+        assertFalse("the first chat no longer holds the recorder", other.send())
+        assertTrue(elsewhere.isEmpty())
+        assertEquals(MicState.Idle, other.state.value)
+        other.cancel()
+        assertEquals("the first chat cannot throw the second's recording away", 0, recorder.cancelled)
+        assertTrue(notes.send())
+        assertEquals(3_000L, sent.single().durationMs)
+        assertTrue(elsewhere.isEmpty())
+    }
+
+    @Test
+    fun aChatThatIsNotShowingNeitherRecordsNorSends() {
+        var showing = false
+        val hidden = mutableListOf<Recording>()
+        val chat =
+            VoiceNotes(TestScope(StandardTestDispatcher()), recorder, clock, { mms }, { showing }) { hidden += it }
+        assertFalse(chat.start())
+        assertEquals(0, recorder.started)
+        assertEquals(MicState.Idle, chat.state.value)
+        // Recording hands-free, then its window goes out of view: nothing can send it from there.
+        showing = true
+        assertTrue(chat.start(locked = true))
+        now += 3.seconds
+        showing = false
+        chat.send()
+        assertTrue(hidden.isEmpty())
+        // Back in view, it is still there to send.
+        showing = true
+        now += 1.seconds
+        assertTrue(chat.send())
+        assertEquals(4_000L, hidden.single().durationMs)
+    }
+
     @Test
     fun aQuickTapSendsNothing() {
         notes.start()
